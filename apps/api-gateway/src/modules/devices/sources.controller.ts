@@ -3,33 +3,35 @@ import {
   ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
-    SourceView,
-    CreateSourceMsg,
-    UpdateSourceMsg,
+    DeviceSourceView,
+    CreateDeviceSourceMsg,
+    DeleteDeviceSourceMsg,
+    UpdateDeviceSourceMsg,
     JwtPayload, Paginated,
-} from '@app/shared'
+} from '@app/shared';
 import { 
-    SOURCE_CMD, Role, 
-    FindSourceQueryDto,
-    CreateSourceDto,
-    UpdateSourceDto,
+    DEVICE_SOURCE_CMD,
+    Role,
+    FindDeviceSourceQueryDto,
+    CreateDeviceSourceDto,
+    UpdateDeviceSourceDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 
-@Controller('sources')
-export class SourcesController {
+@Controller('devices/sources')
+export class DeviceSourcesController {
     constructor(
         private readonly bus: BusService
     ) {}
 
     @Get()
     findAll(
-        @Query() query: FindSourceQueryDto
+        @Query() query: FindDeviceSourceQueryDto
     ) {
-        return this.bus.send<Paginated<SourceView>, FindSourceQueryDto>(
-            SOURCE_CMD.FIND_ALL, query
+        return this.bus.send<Paginated<DeviceSourceView>, FindDeviceSourceQueryDto>(
+            DEVICE_SOURCE_CMD.FIND_ALL, query
         );
     }
 
@@ -37,19 +39,19 @@ export class SourcesController {
     findOne(
         @Param('id', ParseIntPipe) id: number
     ) {
-        return this.bus.send<SourceView, number>(
-            SOURCE_CMD.FIND_BY_ID, id
+        return this.bus.send<DeviceSourceView, number>(
+            DEVICE_SOURCE_CMD.FIND_BY_ID, id
         );
     }
 
     @Roles(Role.ADMIN, Role.MANAGER)
     @Post()
     create(
-        @Body() dto: CreateSourceDto,
+        @Body() dto: CreateDeviceSourceDto,
         @CurrentUser() actor: JwtPayload
     ) {
-        return this.bus.send<SourceView, CreateSourceMsg>(
-            SOURCE_CMD.CREATE, {
+        return this.bus.send<DeviceSourceView, CreateDeviceSourceMsg>(
+            DEVICE_SOURCE_CMD.CREATE, {
                 dto, actor
             }
         );
@@ -59,12 +61,25 @@ export class SourcesController {
     @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateSourceDto,
+        @Body() dto: UpdateDeviceSourceDto,
         @CurrentUser() actor: JwtPayload
     ) {
-        return this.bus.send<SourceView, UpdateSourceMsg>(
-            SOURCE_CMD.UPDATE, {
+        return this.bus.send<DeviceSourceView, UpdateDeviceSourceMsg>(
+            DEVICE_SOURCE_CMD.UPDATE, {
                 id, data: dto, actor
+            }
+        );
+    }
+
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Delete(':id')
+    delete(
+        @Param('id', ParseIntPipe) id: number,
+        @CurrentUser() actor: JwtPayload
+    ) {
+        return this.bus.send<DeviceSourceView, DeleteDeviceSourceMsg>(
+            DEVICE_SOURCE_CMD.DELETE, {
+                id, actor
             }
         );
     }
