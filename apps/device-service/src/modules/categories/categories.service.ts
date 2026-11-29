@@ -88,14 +88,6 @@ export class CategoriesService {
     }
 
     async update({ id, data, actor }: UpdateCategoryMsg): Promise<CategoryView> {
-        const category = await this.findById(id);
-
-        const min = data.depreciationPeriodMinMonths? data.depreciationPeriodMinMonths : category.depreciationPeriodMinMonths;
-        const max = data.depreciationPeriodMaxMonths? data.depreciationPeriodMaxMonths : category.depreciationPeriodMaxMonths;
-        if (max && min && max < min)
-            throw new ConflictException(
-                'The maximum depreciation period value must be greater than the minimum depreciation period value');
-
         if (
             (data.intervalValue && !data.intervalUnit)
             || (!data.intervalValue && data.intervalUnit)
@@ -104,38 +96,62 @@ export class CategoriesService {
                 'Both internal value and internal unit must be defined together');
         }
 
-        if (data.code !== undefined && data.code !== category.code) {
-            const codeOwner = await this.prisma.categories.findUnique({
-                where: { code: data.code },
-                select: { id: true },
-            });
-            if (codeOwner && codeOwner.id !== id)
-                throw new ConflictException('Category code already exists');
-        }
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM categories
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const category = await tx.categories.findUnique({ where: { id }});
+            if (!category) throw new NotFoundException('Category not found');
 
-        const patch = {
-            name: data.name,
-            code: data.code,
-            description: data.description,
-            interval_value: data.intervalValue,
-            interval_unit: data.intervalUnit,
-            depreciation_period_min_months: min,
-            depreciation_period_max_months: max,
-        };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return category;
-        
-        const updated = await this.prisma.categories.update({
-            where: { id }, data: patch,
+            const min = data.depreciationPeriodMinMonths? data.depreciationPeriodMinMonths : category.depreciation_period_min_months;
+            const max = data.depreciationPeriodMaxMonths? data.depreciationPeriodMaxMonths : category.depreciation_period_max_months;
+            if (max && min && max < min) {
+                throw new ConflictException(
+                    'The maximum depreciation period value must be greater than the minimum depreciation period value');
+            }
+
+            // tạm thời không cho sửa category.code 
+            // if (data.code !== undefined && data.code !== category.code) {
+            //     const codeOwner = await tx.categories.findUnique({
+            //         where: { code: data.code },
+            //         select: { id: true },
+            //     });
+            //     if (codeOwner && codeOwner.id !== id)
+            //         throw new ConflictException('Category code already exists');
+            // }
+            
+            const patch = {
+                name: data.name,
+                // code: data.code,
+                description: data.description,
+                interval_value: data.intervalValue,
+                interval_unit: data.intervalUnit,
+                depreciation_period_min_months: min,
+                depreciation_period_max_months: max,
+            };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { category, changedFields };
+            
+            const updated = await tx.categories.update({
+                where: { id }, data: patch,
+            });
+            return { category: updated, changedFields };
         });
-        this.events.updated(category.id, changedFields, actor.sub);
-        return toCategoryView(updated);
+        
+        const view = toCategoryView(result.category);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
+        return view;
     }
     
     async delete({ id, actor }: DeleteCategoryMsg): Promise<CategoryView> {
-        await this.findById(id);
+        const category = await this.findById(id);
+        if (!category.isActive) return category;
 
         const deleted = await this.prisma.categories.update({
             where: { id },

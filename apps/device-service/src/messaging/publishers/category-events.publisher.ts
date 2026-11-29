@@ -4,7 +4,6 @@ import {
     buildEvent, BUS_CLIENT, SERVICES, CATEGORY_EVT,
     CategoryView,
     CategoryEventPayload,
-    CategoryUpdatePayload, 
 } from '@app/shared';
 
 @Injectable()
@@ -37,9 +36,10 @@ export class CategoryEventsPublisher implements OnApplicationBootstrap {
         }, actorId);
     }
 
-    updated(id: number, changedFields: string[], actorId: number) {
-        this.publish<CategoryUpdatePayload>(CATEGORY_EVT.UPDATED, {
-            categoryId: id,
+    updated(c: CategoryView, changedFields: string[], actorId: number) {
+        this.publish<CategoryEventPayload>(CATEGORY_EVT.UPDATED, {
+            categoryId: c.id,
+            categoryCode: c.code,
             changedFields
         }, actorId);
     }
