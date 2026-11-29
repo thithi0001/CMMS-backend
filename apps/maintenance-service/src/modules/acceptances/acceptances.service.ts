@@ -171,19 +171,17 @@ export class AcceptancesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            const acceptance = await tx.acceptance_reports.findUnique({ where: { id }});
-            if (!acceptance) throw new NotFoundException('Acceptance report not found');
+            
+            const acceptance = await this.findById(id);
             if (acceptance.status !== AcceptanceStatus.PENDING)
                 throw new ForbiddenException('Forbid to delete this acceptance report');
-            if (actor.employeeId !== acceptance.creator_id)
+            if (actor.employeeId !== acceptance.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
             await this.prisma.acceptance_reports.delete({ where: { id }});
             return { acceptance };
         });
-        
-        const view = toAcceptanceView(result.acceptance);
-        this.events.deleted(view, actor.sub);
-        return view;
+        this.events.deleted(result.acceptance, actor.sub);
+        return result.acceptance;
     }
 }
