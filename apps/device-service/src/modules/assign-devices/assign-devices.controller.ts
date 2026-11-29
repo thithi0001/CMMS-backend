@@ -25,7 +25,7 @@ export class AssignDevicesController {
 
     @MessagePattern(ASSIGN_DEVICE_CMD.CONFIRM)
     confirm(@Payload() msg: UpdateAssignDeviceMsg) {
-        return this.assignDevices.update(msg);
+        return this.assignDevices.confirm(msg);
     }
 
     @MessagePattern(ASSIGN_DEVICE_CMD.DELETE)
