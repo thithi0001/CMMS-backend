@@ -88,7 +88,7 @@ export class DisposeProposalsService {
     async update({ id, data, actor }: UpdateDisposeProposalMsg): Promise<DisposeProposalView> {
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
-                SELECT id FROM 
+                SELECT id FROM dispose_proposals
                 WHERE id = ${id}
                 FOR UPDATE
             `;
@@ -127,7 +127,7 @@ export class DisposeProposalsService {
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
-                SELECT id FROM 
+                SELECT id FROM dispose_proposals
                 WHERE id = ${id}
                 FOR UPDATE
             `;
@@ -155,7 +155,7 @@ export class DisposeProposalsService {
     async delete({ id, actor }: DeleteDisposeProposalMsg): Promise<DisposeProposalView> {
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
-                SELECT id FROM 
+                SELECT id FROM dispose_proposals
                 WHERE id = ${id}
                 FOR UPDATE
             `;
