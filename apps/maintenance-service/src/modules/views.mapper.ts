@@ -113,7 +113,6 @@ export function toTaskProposalView(d: task_proposals): TaskProposalView {
         creatorId: d.creator_id,
         taskId: d.task_id,
         content: d.content,
-        managerReview: d.manager_review,
         status: d.status as ProposalStatus,
         approvedAt: d.approved_at?.toISOString(),
         createdAt: d.created_at?.toISOString(),

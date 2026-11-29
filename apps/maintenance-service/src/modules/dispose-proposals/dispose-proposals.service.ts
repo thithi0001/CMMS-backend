@@ -96,7 +96,7 @@ export class DisposeProposalsService {
             const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
-                throw new ForbiddenException('Forbid to delete this dispose proposal');
+                throw new ForbiddenException('Proposal has already been confirmed');
             if (actor.employeeId !== proposal.creator_id) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
@@ -133,10 +133,8 @@ export class DisposeProposalsService {
             `;
 
             const proposal = await this.findById(id);
-            if (actor.employeeId === proposal.creatorId)        
-                throw new ForbiddenException('Cannot confirm your own proposal');
             if (proposal.status !== ProposalStatus.PENDING)
-                throw new ForbiddenException('Dispose proposal has already been confirmed');
+                throw new ForbiddenException('Proposal has already been confirmed');
 
             const task = await this.tasks.findById(proposal.taskId);
             if (actor.employeeId !== task.creatorId) 

@@ -34,7 +34,6 @@ export interface TaskProposalView {
     creatorId: number;
     taskId: number;
     content?: string | null;
-    managerReview?: string | null;
     status: string;
     approvedAt?: string;
     createdAt?: string;

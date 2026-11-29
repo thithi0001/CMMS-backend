@@ -25,12 +25,8 @@ export class TaskProposalsService {
         private readonly events: TaskProposalEventsPublisher,
     ) {}
 
-    findTaskProposalById(id: number) {
-        return this.prisma.task_proposals.findUnique({ where: { id }});
-    }
-
     async findById(id: number): Promise<TaskProposalView> {
-        const proposal = await this.findTaskProposalById(id);
+        const proposal = await this.prisma.task_proposals.findUnique({ where: { id }});
         if (!proposal) throw new NotFoundException('Task proposal not found');
         return toTaskProposalView(proposal);
     }
@@ -67,95 +63,120 @@ export class TaskProposalsService {
     }
 
     async create({ dto, actor }: CreateTaskProposalMsg): Promise<TaskProposalView> {
-        // if (actor.roleCode !== Role.TECHNICIAN)
-        //     throw new UnauthorizedException('Unauthorized to perform this action');
-        const task = await this.tasks.findById(dto.taskId);
-        if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        // kiểm tra thêm xem có phải là nhân viên liên quan đến thiết bị
-        if (task.stage !== TaskStage.TODO)
-            throw new ForbiddenException('Forbid to create task proposal');
+        const proposal = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${dto.taskId}
+                FOR UPDATE
+            `;
 
-        const proposal = await this.prisma.task_proposals.create({
-            data: {
-                creator_id: actor.employeeId,
-                task_id: task.id,
-                content: dto.content,
-            },
+            const task = await this.tasks.findById(dto.taskId);
+            if (task.stage !== TaskStage.TODO)
+                throw new ForbiddenException('Forbid to create task proposal');
+            
+            const allowed = (await this.tasks.isAssignedToTask(task.id, actor.employeeId))
+                || (await this.tasks.isRelatedToTask(task.id, actor.employeeId));
+            if (!allowed) throw new UnauthorizedException('Unauthorized to perform this action');
+            
+    
+            return await this.prisma.task_proposals.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    task_id: task.id,
+                    content: dto.content,
+                },
+            });
         });
+
         const view = toTaskProposalView(proposal);
         this.events.created(view, actor.sub);
         return view;
     }
 
-    // cho t sửa content
-    // cho m xác nhận
-    updateTaskProposal(id: number, data: Prisma.task_proposalsUpdateInput) { 
-        return this.prisma.task_proposals.update({
-            where: { id }, data,
-        });
-    }
-
     async update({ id, data, actor }: UpdateTaskProposalMsg): Promise<TaskProposalView> {
-        const proposal = await this.findById(id);
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to perform this action');
-        if (data.status === ProposalStatus.PENDING)
-            throw new ConflictException('Cannot pending a task proposal');
-        if (actor.employeeId !== proposal.creatorId) 
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        
-        const patch: Prisma.task_proposalsUpdateInput = { content: data.content };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return proposal;
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM task_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
 
-        const updated = await this.updateTaskProposal(id, patch);
-        const view = toTaskProposalView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+            const proposal = await tx.task_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Proposal has already been confirmed');
+            if (actor.employeeId !== proposal.creator_id) 
+                throw new UnauthorizedException('Unauthorized to perform this action');
+
+            const patch: Prisma.dispose_proposalsUpdateInput = { content: data.content };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { proposal, changedFields };
+    
+            const updated = await this.prisma.task_proposals.update({
+                where: { id }, data: patch,
+            });
+            return { proposal: updated, changedFields };
+        });
+        
+        const view = toTaskProposalView(result.proposal);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
         return view;
     }
 
     async confirm({ id, data, actor }: UpdateTaskProposalMsg): Promise<TaskProposalView> {
-        const proposal = await this.findById(id);
-        if (actor.employeeId === proposal.creatorId)        
-            throw new ForbiddenException('Cannot confirm your own proposal');
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to perform this action');
+        if (!data.status)
+            throw new BadRequestException('Proposal status is required');
         if (data.status === ProposalStatus.PENDING)
             throw new ConflictException('Cannot pending a task proposal');
-        
-        const task = await this.tasks.findById(proposal.taskId);
-        if (actor.employeeId !== task.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        
-        const patch: Prisma.task_proposalsUpdateInput = { 
-            manager_review: data.managerReview,
-            status: data.status,
-        };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return proposal;
 
-        const updated = await this.updateTaskProposal(id, patch);
+        const updated = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM task_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+
+            const proposal = await this.findById(id);
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Proposal has already been confirmed');
+
+            const task = await this.tasks.findById(proposal.taskId);
+            if (actor.employeeId !== task.creatorId) 
+                throw new UnauthorizedException('Unauthorized to perform this action');
+    
+            return await this.prisma.task_proposals.update({
+                where: { id }, data: { status: data.status },
+            });
+        });
+        
         const view = toTaskProposalView(updated);
         this.events.confirmed(view, actor.sub);
         return view;
     }
     
-    // xóa trước khi được xác nhận
     async delete({ id, actor }: DeleteTaskProposalMsg): Promise<TaskProposalView> {
-        const proposal = await this.findById(id);
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to delete this task proposal');
-        // kiểm tra thêm xem có phải là nhân viên liên quan đến thiết bị
-        if (actor.employeeId !== proposal.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM task_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            
+            const proposal = await this.findById(id);
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Forbid to delete this task proposal');
+            if (actor.employeeId !== proposal.creatorId)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            
+            await this.prisma.task_proposals.delete({ where: { id }});
+            return { proposal };
+        });
 
-        await this.prisma.task_proposals.delete({ where: { id }});
-        this.events.deleted(proposal, actor.sub);
-        return proposal;
+        this.events.deleted(result.proposal, actor.sub);
+        return result.proposal;
     }
 }

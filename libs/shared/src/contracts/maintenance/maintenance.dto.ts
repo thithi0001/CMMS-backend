@@ -70,7 +70,6 @@ export class CreateTaskProposalDto {
 
 export class UpdateTaskProposalDto {
     @IsOptional() @IsString() content?: string;
-    @IsOptional() @IsString() managerReview?: string;
     @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
