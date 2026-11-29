@@ -2,6 +2,7 @@ import { Controller } from "@nestjs/common";
 import { MessagePattern, Payload } from "@nestjs/microservices";
 import { DEVICE_CMD, FindDeviceQueryDto } from "@app/shared";
 import type {
+    ChangeDeviceStateMsg,
     ConfirmDeviceImageMsg,
     CreateDeviceMsg,
     RemoveDeviceImageMsg,
@@ -22,6 +23,11 @@ export class DevicesController {
     @MessagePattern(DEVICE_CMD.UPDATE)
     update(@Payload() msg: UpdateDeviceMsg) {
         return this.devices.update(msg);
+    }
+
+    @MessagePattern(DEVICE_CMD.CHANGE_STATE)
+    changeState(@Payload() msg: ChangeDeviceStateMsg) {
+        return this.devices.changeState(msg);
     }
 
     @MessagePattern(DEVICE_CMD.FIND_ALL)

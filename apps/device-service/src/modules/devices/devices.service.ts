@@ -290,7 +290,7 @@ export class DevicesService implements OnModuleDestroy {
         return view;
     }
 
-    async changeStage({ id, newState, actor }: ChangeDeviceStateMsg): Promise<DeviceView> {
+    async changeState({ id, data, actor }: ChangeDeviceStateMsg): Promise<DeviceView> {
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM devices
@@ -302,21 +302,21 @@ export class DevicesService implements OnModuleDestroy {
             });
             if (!current) throw new NotFoundException('Device not found');
 
-            if (!isAllowedToChangeState(current.state, newState))
+            if (!isAllowedToChangeState(current.state, data.newState))
                 throw new ConflictException(`
                     Cannot change device state 
-                    from ${current.state} to ${newState}
+                    from ${current.state} to ${data.newState}
                 `);
 
             const updated = await tx.devices.update({
-                where: { id }, data: { state: newState },
+                where: { id }, data: { state: data.newState },
                 include: this.deviceInclude,
             });
             await tx.device_activity_histories.create({
                 data: {
                     device_id: id,
                     old_state: current.state,
-                    new_state: newState,
+                    new_state: data.newState,
                 },
             });
 
