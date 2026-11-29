@@ -136,10 +136,7 @@ export class AcceptancesService {
             if (!acceptance) throw new NotFoundException('Acceptance report not found');
             if (acceptance.status !== AcceptanceStatus.PENDING)
                 throw new ForbiddenException('Acceptance report has already been confirmed');
-            
-            const isAllowedToConfirm = this.tasks.isRelatedToTask(acceptance.task_id, actor.employeeId)
-                || this.tasks.isTaskCreator(acceptance.task_id, actor.employeeId);
-            if (!isAllowedToConfirm)
+            if (!this.tasks.isRelatedToTask(acceptance.task_id, actor.employeeId))
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
             const patch: Prisma.acceptance_reportsUpdateInput = { 
