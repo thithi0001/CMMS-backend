@@ -138,6 +138,10 @@ export class UpdateDeviceDto {
     originalCost?: string;
 }
 
+export class ChangeDeviceStateDto {
+    @IsIn(Object.values(DeviceState)) newState!: DeviceState;
+}
+
 export class FindDeviceQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) categoryId?: number;
     @IsOptional() @IsInt() @Min(1) manufacturerId?: number;
