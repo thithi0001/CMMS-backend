@@ -2,6 +2,8 @@ import {
     Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
+    ChangeDeviceStateDto,
+    ChangeDeviceStateMsg,
     ConfirmDeviceImageMsg,
     CreateDeviceMsg,
     DeviceImageUploadTicket,
@@ -66,6 +68,19 @@ export class DevicesController {
     ) {
         return this.bus.send<DeviceView, UpdateDeviceMsg>(
             DEVICE_CMD.UPDATE,
+            { id, data: dto, actor },
+        );
+    }
+
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Patch(':id/state')
+    changeState(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ChangeDeviceStateDto,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<DeviceView, ChangeDeviceStateMsg>(
+            DEVICE_CMD.CHANGE_STATE,
             { id, data: dto, actor },
         );
     }
