@@ -73,6 +73,7 @@ export interface AcceptanceView {
     content?: string;
     review?: string;
     status: AcceptanceStatus;
+    approver_id?: number | null;
     approvedAt?: string;
     createdAt?: string;
     updatedAt?: string;

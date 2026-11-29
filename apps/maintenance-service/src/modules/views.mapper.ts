@@ -61,6 +61,7 @@ export function toAcceptanceView(acceptance: acceptance_reports): AcceptanceView
         content: acceptance.content || "",
         review: acceptance.review || "",
         status: acceptance.status as AcceptanceStatus,
+        approver_id: acceptance.approver_id,
         approvedAt: acceptance.approved_at?.toISOString(),
         createdAt: acceptance.created_at?.toISOString(),
         updatedAt: acceptance.updated_at?.toISOString(),

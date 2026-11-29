@@ -110,6 +110,27 @@ export class TasksService {
         return isAssignedToTask;
     }
 
+    async isRelatedToTask(taskId: number, employeeId: number): Promise<boolean> {
+        const tickets = await this.prisma.tickets.findMany({
+            where: { task_ticket: { some: { id: taskId }}},
+            select: { creator_id: true },
+        });
+        const isRelatedToTask = tickets.some(
+            ticket => ticket.creator_id === employeeId
+        );
+
+        return isRelatedToTask;
+    }
+
+    async isTaskCreator(taskId: number, employeeId: number): Promise<boolean> {
+        const task = await this.prisma.tasks.findUnique({
+            where: { id: taskId, creator_id: employeeId }, 
+            select: { id: true },
+        });
+
+        return !!task;
+    }
+
     updateTask(id: number, data: Prisma.tasksUpdateInput) {
         return this.prisma.tasks.update({
             where: { id }, data,
