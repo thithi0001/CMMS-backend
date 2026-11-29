@@ -33,12 +33,13 @@ export class TicketsService {
     }
 
     async findAll({ q, actor }: FindTicketMsg): Promise<Paginated<TicketView>> {
-        const { page = 1, limit = 20, isConfirmed = false } = q;
+        const { page = 1, limit = 20, isConfirmed = false, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
         };
-        const userId = actor.roleCode === Role.ADMIN ? q.userId : actor.employeeId;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.ticketsWhereInput = {
             is_confirmed: isConfirmed,
             ...(userId && {

@@ -61,12 +61,13 @@ export class TasksService {
     // nếu không phải ADMIN giới hạn lại trước bằng findByUserId(@CurrentUser)
     // ADMIN thì cho tìm toàn bộ
     async findAll({ q, actor}: FindTaskMsg ): Promise<Paginated<TaskView>> {
-        const { page = 1, limit = 20 } = q;
+        const { page = 1, limit = 20, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
         };
-        const userId = actor.roleCode === Role.ADMIN ? q.userId : actor.employeeId;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.tasksWhereInput = {
             ...(userId && {
                 OR: [

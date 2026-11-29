@@ -9,14 +9,14 @@ export class FindQueryDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
-    page?: number;
+    page?: number = 1;
 
     @IsOptional()
     @Type(() => Number)
     @IsInt()
     @Min(1)
     @Max(100)
-    limit?: number;
+    limit?: number = 20;
     
     @IsOptional()
     @Type(() => Number)
@@ -25,7 +25,7 @@ export class FindQueryDto {
     @Max(100)
     userId?: number;
 
-    @IsOptional() @IsBoolean() me?: boolean;
+    @IsOptional() @IsBoolean() me?: boolean = true;
     
     @IsOptional() @IsString() search?: string;
 

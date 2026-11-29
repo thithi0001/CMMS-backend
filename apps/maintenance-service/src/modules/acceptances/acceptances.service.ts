@@ -36,12 +36,13 @@ export class AcceptancesService {
     }
 
     async findAll({ q, actor }: FindAcceptanceMsg): Promise<Paginated<AcceptanceView>> {
-        const { page = 1, limit = 20, status = AcceptanceStatus.PENDING } = q;
+        const { page = 1, limit = 20, status = AcceptanceStatus.PENDING, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
         };
-        const userId = actor.roleCode === Role.ADMIN ? q.userId : actor.employeeId;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.acceptance_reportsWhereInput = {
             status,
             ...(userId && { creator_id: userId }),

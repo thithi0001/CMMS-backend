@@ -36,12 +36,13 @@ export class DisposeProposalsService {
     }
 
     async findAll({ q, actor }: FindDisposeProposalMsg): Promise<Paginated<DisposeProposalView>> {
-        const { page = 1, limit = 20, status = ProposalStatus.PENDING } = q;
+        const { page = 1, limit = 20, status = ProposalStatus.PENDING, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
         };
-        const userId = actor.roleCode === Role.ADMIN ? q.userId : actor.employeeId;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.dispose_proposalsWhereInput = {
             status,
             ...(userId && { creator_id: userId }),
