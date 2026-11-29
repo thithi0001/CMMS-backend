@@ -1,0 +1,310 @@
+@baseUrl = http://localhost:3000/api
+@username =
+@password =
+@accessToken = {{login.response.body.$.data.accessToken}}
+@categoryId = {{createCategory.response.body.$.data.id}}
+@manufacturerId = {{createManufacturer.response.body.$.data.id}}
+@supplierId = {{createSupplier.response.body.$.data.id}}
+@deviceId = 1
+@employeeId = 1
+@assignId = {{createAssignRequest.response.body.$.data.id}}
+@retrieveId = {{createRetrieveRequest.response.body.$.data.id}}
+@handoverId = {{createHandover.response.body.$.data.id}}
+@deviceEmployeeId = {{assignDevice.response.body.$.data.id}}
+@deviceImageId = {{requestDeviceImage.response.body.$.data.imageId}}
+@deviceUploadUrl = {{requestDeviceImage.response.body.$.data.uploadUrl}}
+
+### Auth: login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Categories: list
+GET {{baseUrl}}/categories?page=1&limit=20
+Authorization: Bearer {{accessToken}}
+
+### Categories: create
+# @name createCategory
+POST {{baseUrl}}/categories
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP test category",
+  "code": "HTTP-DEVICE-CATEGORY",
+  "description": "Created by device-service HTTP test",
+  "intervalValue": 6,
+  "intervalUnit": "month"
+}
+
+### Device sources: list
+GET {{baseUrl}}/sources?page=1&limit=20
+Authorization: Bearer {{accessToken}}
+
+### Device sources: create manufacturer
+# @name createManufacturer
+POST {{baseUrl}}/sources
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP test manufacturer",
+  "code": "HTTP-MANUFACTURER",
+  "type": "manufacturer"
+}
+
+### Device sources: create supplier
+# @name createSupplier
+POST {{baseUrl}}/sources
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP test supplier",
+  "code": "HTTP-SUPPLIER",
+  "type": "supplier"
+}
+
+### Devices: list
+GET {{baseUrl}}/devices?page=1&limit=20
+Authorization: Bearer {{accessToken}}
+
+### Devices: get by ID
+GET {{baseUrl}}/devices/{{deviceId}}
+Authorization: Bearer {{accessToken}}
+
+### Devices: create
+# @name createDevice
+POST {{baseUrl}}/devices
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": {{categoryId}},
+  "manufacturerId": {{manufacturerId}},
+  "supplierId": {{supplierId}},
+  "code": "HTTP-DEVICE-001",
+  "model": "Test model",
+  "serialNumber": "HTTP-SERIAL-001",
+  "installLocation": "Test room"
+}
+
+### Devices: update
+PATCH {{baseUrl}}/devices/{{deviceId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "model": "Updated test model",
+  "installLocation": "Updated test room"
+}
+
+### Devices: change state
+PATCH {{baseUrl}}/devices/{{deviceId}}/state
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "newState": "awaiting_disposed"
+}
+
+### Devices: request image upload URL
+# @name requestDeviceImage
+POST {{baseUrl}}/devices/{{deviceId}}/images/upload-url
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fileName": "device-test.png",
+  "mimeType": "image/png",
+  "sizeBytes": 1024
+}
+
+### Devices: upload image directly to storage
+PUT {{deviceUploadUrl}}
+Content-Type: image/png
+
+< ./test-image.png
+
+### Devices: confirm image upload
+POST {{baseUrl}}/devices/{{deviceId}}/images/{{deviceImageId}}/confirm
+Authorization: Bearer {{accessToken}}
+
+### Devices: remove image
+DELETE {{baseUrl}}/devices/{{deviceId}}/images/{{deviceImageId}}
+Authorization: Bearer {{accessToken}}
+
+### Assign requests: list
+GET {{baseUrl}}/devices/assign?page=1&limit=20&me=true
+Authorization: Bearer {{accessToken}}
+
+### Assign requests: create
+# @name createAssignRequest
+POST {{baseUrl}}/devices/assign
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": {{categoryId}},
+  "reason": "HTTP integration test",
+  "require": "One device for testing"
+}
+
+### Assign requests: get by ID
+GET {{baseUrl}}/devices/assign/{{assignId}}
+Authorization: Bearer {{accessToken}}
+
+### Assign requests: update while pending
+PATCH {{baseUrl}}/devices/assign/{{assignId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Updated HTTP integration test"
+}
+
+### Assign requests: confirm (use an authorized manager/admin account)
+PATCH {{baseUrl}}/devices/assign/{{assignId}}/confirm
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "approved"
+}
+
+### Assign requests: delete (use a separate pending request ID)
+DELETE {{baseUrl}}/devices/assign/{{assignId}}
+Authorization: Bearer {{accessToken}}
+
+### Retrieve requests: list
+GET {{baseUrl}}/devices/retrieve?page=1&limit=20&me=true
+Authorization: Bearer {{accessToken}}
+
+### Retrieve requests: create
+# @name createRetrieveRequest
+POST {{baseUrl}}/devices/retrieve
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "deviceId": {{deviceId}},
+  "requiredTime": "2026-12-01T09:00:00.000Z"
+}
+
+### Retrieve requests: get by ID
+GET {{baseUrl}}/devices/retrieve/{{retrieveId}}
+Authorization: Bearer {{accessToken}}
+
+### Retrieve requests: update while unconfirmed
+PATCH {{baseUrl}}/devices/retrieve/{{retrieveId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "requiredTime": "2026-12-02T09:00:00.000Z"
+}
+
+### Retrieve requests: confirm (use the assigned confirmer's account)
+PATCH {{baseUrl}}/devices/retrieve/{{retrieveId}}/confirm
+Authorization: Bearer {{accessToken}}
+
+### Retrieve requests: delete (use a separate unconfirmed request ID)
+DELETE {{baseUrl}}/devices/retrieve/{{retrieveId}}
+Authorization: Bearer {{accessToken}}
+
+### Handovers: list
+GET {{baseUrl}}/devices/handover?page=1&limit=20&me=true
+Authorization: Bearer {{accessToken}}
+
+### Handovers: create
+# @name createHandover
+POST {{baseUrl}}/devices/handover
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "deviceId": {{deviceId}},
+  "deliverId": {{employeeId}},
+  "receiverId": {{employeeId}},
+  "type": "assign"
+}
+
+### Handovers: get by ID
+GET {{baseUrl}}/devices/handover/{{handoverId}}
+Authorization: Bearer {{accessToken}}
+
+### Handovers: update
+PATCH {{baseUrl}}/devices/handover/{{handoverId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "type": "maintenance"
+}
+
+### Handovers: confirm (use the receiver's account)
+PATCH {{baseUrl}}/devices/handover/{{handoverId}}/confirm
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "handoveredAt": "2026-11-29T14:00:00.000Z"
+}
+
+### Handovers: delete (use a separate unconfirmed handover ID)
+DELETE {{baseUrl}}/devices/handover/{{handoverId}}
+Authorization: Bearer {{accessToken}}
+
+### Device assignments: list
+GET {{baseUrl}}/devices/employees?page=1&limit=20&me=true
+Authorization: Bearer {{accessToken}}
+
+### Device assignments: assign a device (manager/admin)
+# @name assignDevice
+POST {{baseUrl}}/devices/employees
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "deviceId": {{deviceId}},
+  "employeeId": {{employeeId}}
+}
+
+### Device assignments: get by ID
+GET {{baseUrl}}/devices/employees/{{deviceEmployeeId}}
+Authorization: Bearer {{accessToken}}
+
+### Device assignments: return the device (manager/admin)
+PATCH {{baseUrl}}/devices/employees/{{deviceEmployeeId}}/return
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "returnedAt": "2026-11-29T14:00:00.000Z",
+  "newState": "available"
+}
+
+### Disposals: list (manager/admin)
+GET {{baseUrl}}/devices/dispose?page=1&limit=20
+Authorization: Bearer {{accessToken}}
+
+### Disposals: get by device ID (manager/admin)
+GET {{baseUrl}}/devices/dispose/{{deviceId}}
+Authorization: Bearer {{accessToken}}
+
+### Disposals: dispose a device (manager/admin; use a device eligible for disposal)
+POST {{baseUrl}}/devices/dispose
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "deviceId": {{deviceId}},
+  "reason": "HTTP integration test",
+  "disposalDate": "2026-11-29",
+  "disposalValue": "10.00"
+}
