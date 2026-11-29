@@ -2,14 +2,13 @@ import {
     BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import { 
-    Role, Paginated, myParseDate,
+    Role, Paginated,
     DamageReportView,
     FindDamageReportMsg,
     CreateDamageReportMsg,
     UpdateDamageReportMsg,
     DeleteDamageReportMsg,
     ProposalStatus,
-    TaskStage, 
 } from '@app/shared';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -25,12 +24,8 @@ export class DamageReportsService {
         private readonly events: DamageReportEventsPublisher,
     ) {}
 
-    findDamageReportById(id: number) {
-        return this.prisma.damage_reports.findUnique({ where: { id }});
-    }
-
     async findById(id: number): Promise<DamageReportView> {
-        const report = await this.findDamageReportById(id);
+        const report = await this.prisma.damage_reports.findUnique({ where: { id }});
         if (!report) throw new NotFoundException('Damage report not found');
         return toDamageReportView(report);   
     }
@@ -73,85 +68,130 @@ export class DamageReportsService {
     }
 
     async create({ dto, actor }: CreateDamageReportMsg): Promise<DamageReportView> {
-        const task = await this.tasks.findById(dto.taskId);
-        if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        if (!task.deviceId)
-            throw new ConflictException('Device is required');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${dto.taskId}
+                FOR UPDATE
+            `;
+            // ngăn không cho delete hoặc update task 
+            // xem xét lại, có thể không cần lock 
+            
+            const task = await this.tasks.findById(dto.taskId);
+            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (!task.deviceId)
+                throw new ConflictException('Device is required');
+    
+            const report = await this.prisma.damage_reports.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    task_id: task.id,
+                    device_id: task.deviceId,
+                    content: dto.content,
+                },
+            });
 
-        const report = await this.prisma.damage_reports.create({
-            data: {
-                creator_id: actor.employeeId,
-                task_id: task.id,
-                device_id: task.deviceId,
-                content: dto.content,
-            },
+            return { report };
         });
-        const view = toDamageReportView(report);
+        const view = toDamageReportView(result.report);
         this.events.created(view, actor.sub);
         return view;
     }
     
-    updateDamageReport(id: number, data: Prisma.damage_reportsUpdateInput) { 
-        return this.prisma.damage_reports.update({
-            where: { id }, data, 
-        });
-    }
-    
     async update({ id, data, actor }: UpdateDamageReportMsg): Promise<DamageReportView> {
-        const report = await this.findById(id);
-        if (actor.employeeId !== report.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM damage_reports
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
 
-        const isPending = report.status === ProposalStatus.PENDING;
-        const patch: Prisma.damage_reportsUpdateInput = {
-            content: data.content,
-            ...(!isPending && {
-                status: data.status,
-                confirmer_id: null,
-                confirmed_at: null,
-            }),
-        };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return report;
+            const report = await tx.damage_reports.findUnique({ where: { id }});
+            if (!report) throw new NotFoundException('Damage report not found');
+            if (actor.employeeId !== report.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+    
+            // dành cho trường hợp update khi đã bị reject -> chuyển về pending để chờ xác nhận lại
+            // hoặc đang pending
+            const isApproved = report.status === ProposalStatus.APPROVED;
+            const patch: Prisma.damage_reportsUpdateInput = {
+                content: data.content,
+                ...(!isApproved && {
+                    status: ProposalStatus.PENDING,
+                    confirmer_id: null,
+                    confirmed_at: null,
+                }),
+            };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { report, changedFields };
+    
+            const updated = await this.prisma.damage_reports.update({
+                where: { id }, data: patch, 
+            });
 
-        const updated = await this.updateDamageReport(id, patch);
-        const view = toDamageReportView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+            return { report: updated, changedFields };
+        });
+        const view = toDamageReportView(result.report);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
         return view;
     }
 
-    // cho e hoặc m xác nhận
     async confirm({ id, data, actor }: UpdateDamageReportMsg): Promise<DamageReportView> {
-        const report = await this.findById(id);
-        if (actor.employeeId === report.creatorId)        
-            throw new ForbiddenException('Cannot confirm your own report');
-        if (!report.status) return report;
-        if (report.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to confirm this damage report');
+        if (data.status) throw new BadRequestException('Damage report status is required');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM damage_reports
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            
+            const report = await this.findById(id);
+            if (report.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Forbid to confirm this damage report');
+            // chỉ cho e hoặc m xác nhận
+            if (!this.tasks.isRelatedToTask(report.taskId, actor.employeeId))
+                throw new UnauthorizedException('Unauthorized to perform this action');
 
-        const patch: Prisma.damage_reportsUpdateInput = {
-            status: data.status,
-            confirmer_id: actor.employeeId,
-            confirmed_at: new Date(),
-        };
-        const updated = await this.updateDamageReport(id, patch);
-        const view = toDamageReportView(updated);
+            const patch: Prisma.damage_reportsUpdateInput = {
+                status: data.status,
+                confirmer_id: actor.employeeId,
+                confirmed_at: new Date(),
+            };
+            const updated = await this.prisma.damage_reports.update({
+                where: { id }, data: patch, 
+            });
+            return { report: updated };
+        });
+        
+        const view = toDamageReportView(result.report);
         this.events.confirmed(view, actor.sub);
         return view;
     }
 
     async delete({ id, actor }: DeleteDamageReportMsg): Promise<DamageReportView> {
-        const report = await this.findById(id);
-        if (report.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to delete this damage report');
-        if (actor.roleCode !== Role.TECHNICIAN || actor.employeeId !== report.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM damage_reports
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
 
-        await this.prisma.damage_reports.delete({ where: { id }});
-        this.events.deleted(report, actor.sub);
-        return report;
+            const report = await this.findById(id);
+            if (report.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Damage report has been confirmed');
+            if (actor.employeeId !== report.creatorId)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            
+            await this.prisma.damage_reports.delete({ where: { id }});
+            return { report };
+        });
+
+        this.events.deleted(result.report, actor.sub);
+        return result.report;
     }
 }
