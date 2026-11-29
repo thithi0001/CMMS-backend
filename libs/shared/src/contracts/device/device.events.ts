@@ -4,11 +4,7 @@ import { DeviceState, DeviceSourceType } from "./device.enums";
 export interface CategoryEventPayload {
     categoryId: number;
     categoryCode: string;
-}
-
-export interface CategoryUpdatePayload {
-    categoryId: number;
-    changedFields: string[];
+    changedFields?: string[];
 }
 
 export interface DeviceSourceEventPayload {
