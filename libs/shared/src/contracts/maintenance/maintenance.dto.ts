@@ -30,6 +30,7 @@ export class ChangeTaskStageDto {
 
 export class FindTaskQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @IsInt() @Min(1) ticketId?: number;
     @IsOptional() @IsIn(Object.values(TaskTag)) tag?: TaskTag;
     @IsOptional() @IsIn(Object.values(TaskStage)) stage?: TaskStage;
 }
@@ -50,6 +51,7 @@ export class UpdateTicketDto {
 export class FindTicketQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsBoolean() isConfirmed?: boolean;
+    @IsOptional() @IsBoolean() isResolved?: boolean;
     @IsOptional() @IsIn(Object.values(Priority)) priority?: Priority;
 }
 

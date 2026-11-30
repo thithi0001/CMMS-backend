@@ -8,6 +8,7 @@ import {
     CreateTicketMsg,
     UpdateTicketMsg,
     TicketActionMsg,
+    TaskStage,
 } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -22,13 +23,20 @@ export class TicketsService {
     ) {}
 
     async findById(id: number): Promise<TicketView> {
+        // const a = await this.prisma.tickets.findUnique({ 
+        //     where: { id },
+        //     include: {
+        //         _count: { select: { task_ticket: true }},
+        //         task_ticket: { where: { tasks: { stage: TaskStage.PASS }}},
+        //     },
+        // });
         const ticket = await this.prisma.tickets.findUnique({ where: { id }});
         if (!ticket) throw new NotFoundException('Ticket not found');
         return toTicketView(ticket);
     }
 
     async findAll({ q, actor }: FindTicketMsg): Promise<Paginated<TicketView>> {
-        const { page = 1, limit = 20, isConfirmed = false, me = true } = q;
+        const { page = 1, limit = 20, isConfirmed = false, isResolved = false, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
@@ -37,6 +45,7 @@ export class TicketsService {
         const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.ticketsWhereInput = {
             is_confirmed: isConfirmed,
+            is_resolved: isResolved,
             ...(userId && {
                 OR: [
                     { creator_id: userId },
@@ -55,7 +64,9 @@ export class TicketsService {
                 skip: (page - 1) * limit,
                 take: limit,
                 orderBy: [
-                    { priority: 'desc' },
+                    { is_confirmed: 'asc' }, // false < true
+                    { is_resolved: 'asc' }, // false < true
+                    { priority: 'desc' }, // theo thứ tự khai báo enum: high > medium > low
                     { created_at: 'desc' },
                 ],
             })
@@ -68,6 +79,7 @@ export class TicketsService {
     }
 
     async create({ dto, actor }: CreateTicketMsg): Promise<TicketView> {
+        // xét device có tồn tại và quyền sử dụng của actor 
         const ticket = await this.prisma.tickets.create({
             data: {
                 creator_id: actor.employeeId,
@@ -82,65 +94,94 @@ export class TicketsService {
         return view;
     }
 
-    updateTicket(id: number, data: Prisma.ticketsUpdateInput) {
-        return this.prisma.tickets.update({
-            where: { id }, data,
-        });
-    }
-
     async update({ id, data, actor }: UpdateTicketMsg): Promise<TicketView> {
-        const ticket = await this.findById(id);
-        if (actor.employeeId !== ticket.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        if (ticket.isConfirmed)
-            throw new ForbiddenException('Forbid to update this ticket');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tickets
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const ticket = await tx.tickets.findUnique({ where: { id }});
+            if (!ticket) throw new NotFoundException('Ticket not found');
+            if (actor.employeeId !== ticket.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (ticket.is_confirmed)
+                throw new ForbiddenException('Forbid to update this ticket');
 
-        const patch: Prisma.ticketsUpdateInput = {
-            priority: data.priority,
-            description: data.description,
-            img_url: data.imgUrl,
-        };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return ticket;
-
-        const updated = await this.updateTicket(id, patch);
-        const view = toTicketView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+            const patch: Prisma.ticketsUpdateInput = {
+                priority: data.priority,
+                description: data.description,
+                img_url: data.imgUrl,
+            };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { ticket, changedFields };
+    
+            const updated = await tx.tickets.update({
+                where: { id }, data: patch,
+            });
+            return { ticket: updated, changedFields };
+        });
+        
+        const view = toTicketView(result.ticket);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
         return view;
     }
 
     async confirm({ id, actor }: TicketActionMsg): Promise<TicketView> {
-        // if (actor.roleCode !== Role.MANAGER)
-        //     throw new UnauthorizedException('Unauthorized to perform this action');
-        const ticket = await this.findById(id);
-        if (actor.employeeId === ticket.creatorId)        
-            throw new ForbiddenException('Cannot confirm your own ticket');
-        if (ticket.isConfirmed)
-            throw new ForbiddenException('Ticket is already confirmed');
+        // chỉ cho admin với manager confirm 
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tickets
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const ticket = await tx.tickets.findUnique({ where: { id }});
+            if (!ticket) throw new NotFoundException('Ticket not found');
+            if (actor.employeeId === ticket.creator_id)
+                throw new ForbiddenException('Cannot confirm your own ticket');
+            if (ticket.is_confirmed)
+                throw new ForbiddenException('Forbid to update this ticket');
+    
+            return tx.tickets.update({
+                where: { id }, 
+                data: {
+                    confirmer_id: actor.employeeId,
+                    is_confirmed: true,
+                },
+            });
+        });
         
-        const patch: Prisma.ticketsUpdateInput = {
-            is_confirmed: true,
-            confirmer_id: actor.employeeId,
-        };
-        const updated = await this.updateTicket(id, patch);
-        const view = toTicketView(updated);
+        const view = toTicketView(result);
         this.events.confirmed(view, actor.sub);
         return view;
         
     }
 
     async delete({ id, actor }): Promise<TicketView> {
-        const ticket = await this.findById(id);
-        if (actor.employeeId !== ticket.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        if (ticket.isConfirmed)
-            throw new ForbiddenException('Ticket is already confirmed');
-
-        await this.prisma.tickets.delete({ where: { id }});
-        this.events.deleted(ticket, actor.sub);
-        return ticket;
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tickets 
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const ticket = await tx.tickets.findUnique({ where: { id }});
+            if (!ticket) throw new NotFoundException('Ticket not found');
+            if (actor.employeeId !== ticket.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (ticket.is_confirmed)
+                throw new ForbiddenException('Ticket is already confirmed');
+            
+            await tx.tickets.delete({ where: { id }});
+            return { ticket };
+        });
+        
+        const view = toTicketView(result.ticket);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 
     async stats() {

@@ -146,6 +146,7 @@ model tickets {
   img_url      String?
   created_at   DateTime?     @default(now()) @db.Timestamptz(6)
   updated_at   DateTime?     @default(now()) @db.Timestamptz(6)
+  is_resolved  Boolean       @default(false)
   task_ticket  task_ticket[]
 
   @@index([device_id], map: "idx_tickets_device_id")

@@ -47,6 +47,7 @@ export function toTicketView(ticket: tickets): TicketView {
         isConfirmed: ticket.is_confirmed,
         priority: ticket.priority as Priority,
         description: ticket.description,
+        isResolved: ticket.is_resolved,
         imgUrl: ticket.img_url,
         createdAt: ticket.created_at?.toISOString(),
         updatedAt: ticket.updated_at?.toISOString(),

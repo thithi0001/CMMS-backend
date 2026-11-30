@@ -24,6 +24,7 @@ export interface TicketView {
     isConfirmed: boolean;
     priority: Priority;
     description?: string | null;
+    isResolved: boolean;
     imgUrl?: string | null;
     createdAt?: string;
     updatedAt?: string;

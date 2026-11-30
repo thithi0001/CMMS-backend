@@ -56,7 +56,7 @@ export class TasksService {
         return toTaskView(task);
     }
 
-    async findAll({ q, actor}: FindTaskMsg ): Promise<Paginated<TaskView>> {
+    async findAll({ q, actor}: FindTaskMsg): Promise<Paginated<TaskView>> {
         const { page = 1, limit = 20, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
@@ -72,6 +72,8 @@ export class TasksService {
                     { task_ticket: { tickets: { creator_id: userId }}}, // EMPLOYEE 
                 ],
             }),
+            ...(q.deviceId && { task_device: { device_id: q.deviceId }}),
+            ...(q.ticketId && { task_ticket: { ticket_id: q.ticketId }}),
             ...(q.search && { title: { contains: q.search, mode: 'insensitive' }}),
             ...(q.tag && { tag: q.tag }),
             ...(q.stage && { stage: q.stage }),
@@ -182,7 +184,6 @@ export class TasksService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
             const task = await tx.tasks.findUnique({
                 where: { id }, include: this.taskInclude,
             });
@@ -217,6 +218,7 @@ export class TasksService {
         actualTimes: { actual_start_at?: Date; actual_end_at?: Date } = {},
     ): Promise<TaskView> {
         const updated = await this.prisma.$transaction(async tx => {
+            
             const result = await tx.tasks.updateMany({
                 where: { id, stage: oldStage },
                 data: { stage: data.newStage, ...actualTimes },
