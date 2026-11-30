@@ -70,19 +70,23 @@ export class DisposeProposalsService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(dto.taskId);
-            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, 
+                select: { stage: true, task_device: { select: { device_id: true }}},
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (!(await this.tasks.isAssignedToTask(dto.taskId, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
             if (task.stage !== TaskStage.IN_PROGRESS && task.stage !== TaskStage.DONE)
                 throw new ConflictException('Can only create Proposal when task is IN PROGRESS or DONE');
-            if (!task.deviceId)
+            if (!task.task_device?.device_id)
                 throw new ConflictException('Device is required');
             
             return tx.dispose_proposals.create({
                 data: {
                     creator_id: actor.employeeId,
-                    task_id: task.id,
-                    device_id: task.deviceId,
+                    task_id: dto.taskId,
+                    device_id: task.task_device.device_id,
                     content: dto.content,
                 },
             });
@@ -143,8 +147,12 @@ export class DisposeProposalsService {
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
-            const task = await this.tasks.findById(proposal.task_id);
-            if (actor.employeeId !== task.creatorId) 
+            const task = await tx.tasks.findUnique({ 
+                where: { id: proposal.task_id }, 
+                select: { creator_id: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
             return tx.dispose_proposals.update({

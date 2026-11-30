@@ -20,7 +20,6 @@ import { UserEmployeesClient } from '../../messaging/clients/user-employees.clie
 export class AssigneesService {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly tasks: TasksService,
         private readonly events: AssigneeEventsPublisher,
         private readonly employees: UserEmployeesClient,
     ) {}
@@ -68,8 +67,12 @@ export class AssigneesService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(dto.taskId);
-            if (actor.employeeId !== task.creatorId)
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, 
+                select: { stage: true, creator_id: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
                 throw new ConflictException('Can only assign TECHNICIAN to a TODO and CANCELLED task');
@@ -80,7 +83,7 @@ export class AssigneesService {
 
             return tx.assignees.create({
                 data: {
-                    task_id: task.id,
+                    task_id: dto.taskId,
                     assignee_id: dto.assigneeId,
                 },
             });
@@ -100,10 +103,14 @@ export class AssigneesService {
                 WHERE id = ${assignee.task_id}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(assignee.task_id);
+            const task = await tx.tasks.findUnique({ 
+                where: { id: assignee.task_id }, 
+                select: { stage: true, creator_id: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
             if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
                 throw new ForbiddenException('Forbid to delete this assignee');
-            if (actor.employeeId !== task.creatorId)
+            if (actor.employeeId !== task.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
             await tx.assignees.delete({ where: { id }});

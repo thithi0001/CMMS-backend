@@ -69,18 +69,22 @@ export class TaskProposalsService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(dto.taskId);
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, 
+                select: { stage: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
             if (task.stage !== TaskStage.TODO)
                 throw new ForbiddenException('Forbid to create task proposal');
             
-            const allowed = (await this.tasks.isAssignedToTask(task.id, actor.employeeId))
-                || (await this.tasks.isRelatedToTask(task.id, actor.employeeId));
+            const allowed = (await this.tasks.isAssignedToTask(dto.taskId, actor.employeeId))
+                || (await this.tasks.isRelatedToTask(dto.taskId, actor.employeeId));
             if (!allowed) throw new UnauthorizedException('Unauthorized to perform this action');
             
             return tx.task_proposals.create({
                 data: {
                     creator_id: actor.employeeId,
-                    task_id: task.id,
+                    task_id: dto.taskId,
                     content: dto.content,
                 },
             });
@@ -141,8 +145,12 @@ export class TaskProposalsService {
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
-            const task = await this.tasks.findById(proposal.task_id);
-            if (actor.employeeId !== task.creatorId) 
+            const task = await tx.tasks.findUnique({ 
+                where: { id: proposal.task_id }, 
+                select: { creator_id: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
             return tx.task_proposals.update({

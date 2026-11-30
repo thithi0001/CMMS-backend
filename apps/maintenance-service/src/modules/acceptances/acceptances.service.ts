@@ -69,16 +69,19 @@ export class AcceptancesService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(dto.taskId);
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, select: { stage: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
             if (task.stage !== TaskStage.IN_PROGRESS && task.stage !== TaskStage.DONE)
                 throw new ForbiddenException('Forbid to create acceptance report');
-            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+            if (!(await this.tasks.isAssignedToTask(dto.taskId, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
             const acceptance = await tx.acceptance_reports.create({
                 data: {
                     creator_id: actor.employeeId,
-                    task_id: task.id,
+                    task_id: dto.taskId,
                     content: dto.content,
                 },
             });

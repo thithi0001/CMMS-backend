@@ -75,19 +75,23 @@ export class DamageReportsService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-            const task = await this.tasks.findById(dto.taskId);
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, 
+                select: { stage: true, task_device: { select: { device_id: true }}},
+            });
+            if (!task) throw new NotFoundException('Task not found');
             if (task.stage !== TaskStage.IN_PROGRESS)
                 throw new ConflictException('Can only create Damage report when task is IN PROGRESS');
-            if (!task.deviceId)
+            if (!task.task_device?.device_id)
                 throw new ConflictException('Device is required');
-            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+            if (!(await this.tasks.isAssignedToTask(dto.taskId, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
             return tx.damage_reports.create({
                 data: {
                     creator_id: actor.employeeId,
-                    task_id: task.id,
-                    device_id: task.deviceId,
+                    task_id: dto.taskId,
+                    device_id: task.task_device.device_id,
                     content: dto.content,
                 },
             });
