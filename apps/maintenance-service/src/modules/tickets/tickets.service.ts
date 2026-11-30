@@ -5,6 +5,7 @@ import {
     Role, Paginated, myParseDate,
     TicketView,
     FindTicketMsg,
+    FindTicketHistoryMsg,
     CreateTicketMsg,
     UpdateTicketMsg,
     TicketActionMsg,
@@ -30,6 +31,16 @@ export class TicketsService {
         if (!ticket)
             throw new NotFoundException('Ticket not found');
         return toTicketView(ticket);
+    }
+
+    async findHistoryByDevice({ deviceId, limit }: FindTicketHistoryMsg): Promise<TicketView[]> {
+        const take = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 20) : 5;
+        const tickets = await this.prisma.tickets.findMany({
+            where: { device_id: deviceId, is_confirmed: true },
+            take,
+            orderBy: { created_at: 'desc' },
+        });
+        return tickets.map(toTicketView);
     }
 
     async findAll({ q, actor }: FindTicketMsg): Promise<Paginated<TicketView>> {
