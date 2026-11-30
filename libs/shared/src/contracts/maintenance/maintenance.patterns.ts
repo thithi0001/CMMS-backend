@@ -38,6 +38,7 @@ export const TICKET_EVT = {
     UPDATED: 'evt.ticket.updated',
     DELETED: 'evt.ticket.deleted',
     CONFIRMED: 'evt.ticket.confirmed',
+    RESOLVED: 'evt.ticket.resolved',
 } as const;
 
 export const ACCEPTANCE_CMD = {

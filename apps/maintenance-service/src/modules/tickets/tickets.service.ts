@@ -141,8 +141,6 @@ export class TicketsService {
             `;
             const ticket = await tx.tickets.findUnique({ where: { id }});
             if (!ticket) throw new NotFoundException('Ticket not found');
-            if (actor.employeeId === ticket.creator_id)
-                throw new ForbiddenException('Cannot confirm your own ticket');
             if (ticket.is_confirmed)
                 throw new ForbiddenException('Forbid to update this ticket');
     
@@ -158,7 +156,21 @@ export class TicketsService {
         const view = toTicketView(result);
         this.events.confirmed(view, actor.sub);
         return view;
-        
+    }
+
+    async resolve({ id, actor }: TicketActionMsg): Promise<TicketView> {
+        // không cần lock vì chỉ gọi đúng 1 lần và không thể thay đổi
+        // chỉ có ticket đã được gắn vào task và task đó đã pass thì mới được resolve 
+        const ticket = await this.findById(id);
+        if (!ticket.isConfirmed) throw new ConflictException('Ticket must be confirmed');
+        if (ticket.isResolved) throw new ConflictException('Ticket is already resolved');
+
+        const updated = await this.prisma.tickets.update({
+            where: { id }, data: { is_resolved: true },
+        });
+        const view = toTicketView(updated);
+        this.events.resolved(view, actor.sub);
+        return view;
     }
 
     async delete({ id, actor }): Promise<TicketView> {

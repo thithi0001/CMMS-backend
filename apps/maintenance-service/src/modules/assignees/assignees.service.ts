@@ -12,7 +12,6 @@ import {
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toAssigneeView } from '../views.mapper';
-import { TasksService } from '../tasks/tasks.service';
 import { AssigneeEventsPublisher } from '../../messaging/publishers/assignee-events.publisher';
 import { UserEmployeesClient } from '../../messaging/clients/user-employees.client';
 

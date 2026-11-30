@@ -34,7 +34,7 @@ export class AssigneesController {
         );
     }
     
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post()
     create(
         @Body() dto: CreateAssigneeDto,
@@ -47,7 +47,7 @@ export class AssigneesController {
         );
     }
     
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Delete(':id')
     delete(
         @Param('id', ParseIntPipe) id: number,

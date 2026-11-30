@@ -63,6 +63,16 @@ export class TasksController {
         return this.tasks.evaluate(msg);
     }
 
+    // @MessagePattern(TASK_CMD.ATTACH_TICKET)
+    // attachTicket(@Payload() msg: ) {
+    //     return this.(msg);
+    // }
+
+    // @MessagePattern(TASK_CMD.ATTACH_DEVICE)
+    // attachDevice(@Payload() msg: ) {
+    //     return this.(msg);
+    // }
+
     @MessagePattern(TASK_CMD.STATS)
     stats() {
         return this.tasks.stats();
