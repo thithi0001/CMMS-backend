@@ -82,6 +82,7 @@ Thêm script vào `package.json` (gốc):
 PORT=3000
 CORS_ORIGIN=http://localhost:5173
 RPC_TIMEOUT_MS=10000
+AI_RPC_TIMEOUT_MS=60000
 ```
 
 `RABBITMQ_URL` và `JWT_SECRET` lấy từ `.env` gốc. **`JWT_SECRET` phải giống hệt giá trị `user-service` dùng**, nếu không mọi request sẽ bị 401.
@@ -115,9 +116,13 @@ export class BusService implements OnApplicationBootstrap {
   }
 
   /** Request/response tới service sở hữu pattern. Timeout nếu service không phản hồi. */
-  send<TResult, TInput = unknown>(pattern: string, data: TInput): Promise<TResult> {
+  send<TResult, TInput = unknown>(
+    pattern: string,
+    data: TInput,
+    timeoutMs = this.timeoutMs,
+  ): Promise<TResult> {
     return firstValueFrom(
-      this.client.send<TResult, TInput>(pattern, data).pipe(timeout(this.timeoutMs)),
+      this.client.send<TResult, TInput>(pattern, data).pipe(timeout(timeoutMs)),
     );
   }
 }
@@ -614,7 +619,7 @@ Quy tắc khi viết controller ở gateway:
 1. Controller **chỉ**: validate DTO (từ `@app/shared`), lấy người dùng từ `@CurrentUser()`, gọi `bus.send()`. Không `if/else` nghiệp vụ.
 2. Truyền thông tin người thực hiện (`actor` / `actorId`) trong payload để service và audit biết ai làm.
 3. Gắn `@Roles(...)` cho các route cần giới hạn; để trống nếu mọi người đã đăng nhập đều được dùng.
-4. Chỉ gateway và `report-service` gọi `cmd.*` (đồng bộ); đừng để gateway chờ chuỗi nhiều service.
+4. Gateway và `report-service` gọi `cmd.*`; `ai-assistant-service` được gọi các lệnh chỉ-đọc để lấy ngữ cảnh. Đừng để gateway chờ chuỗi nhiều service.
 
 Ghi chú theo module:
 
@@ -623,7 +628,7 @@ Ghi chú theo module:
 | `reports` | Gateway gọi `cmd.report.*`; chính `report-service` mới gọi `cmd.*.stats` của các service khác. |
 | `notifications` | Nên lọc theo người dùng hiện tại (`actor.sub`) ngay từ payload. |
 | `audit` | Giới hạn `@Roles(Role.ADMIN)`. |
-| `ai-assistant` | Upload dùng `FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } })` kèm `@types/multer`; chỉ nhận pdf/docx (kiểm tra `file.mimetype`); gửi `file.buffer.toString('base64')` trong payload; route upload trả `202` vì xử lý ở service diễn ra nền. |
+| `ai-assistant` | Routes `/ai/*` chỉ chuyển metadata và RPC; browser PUT file trực tiếp lên bucket bằng URL có chữ ký rồi gọi confirm. Hỏi đáp/diagnose dùng `AI_RPC_TIMEOUT_MS` (mặc định 60 giây); không nhận multipart/base64 ở Gateway. |
 
 ---
 

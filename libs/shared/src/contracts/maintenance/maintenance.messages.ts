@@ -40,6 +40,7 @@ export interface UpdateTicketMsg { id: number, data: UpdateTicketDto, actor: Jwt
 export interface TicketActionMsg { id: number, actor: JwtPayload }
 export interface DeleteTicketMsg extends TicketActionMsg {}
 export interface FindTicketMsg { q: FindTicketQueryDto, actor: JwtPayload }
+export interface FindTicketHistoryMsg { deviceId: number; limit: number }
 
 // === TASK PROPOSALS ===
 export interface CreateTaskProposalMsg { dto: CreateTaskProposalDto, actor: JwtPayload }
