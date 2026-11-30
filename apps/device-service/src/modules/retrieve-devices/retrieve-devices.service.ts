@@ -137,6 +137,7 @@ export class RetrieveDevicesService {
             });
             return { retrieve: updated, changedFields }
         });
+        
         const view = toRetrieveDeviceView(result.retrieve);
         if (result.changedFields.length)
             this.events.updated(view, result.changedFields, actor.sub, actor.roleCode);

@@ -84,7 +84,6 @@ export class DeviceSourcesService {
                     FOR UPDATE
                 `;
             }
-
             const source = await tx.sources.findUnique({ where: { id }});
             if (!source) throw new NotFoundException('Source not found');
 
@@ -140,7 +139,6 @@ export class DeviceSourcesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
             const source = await tx.sources.findUnique({ where: { id }});
             if (!source) throw new NotFoundException('Source not found');
 
@@ -156,6 +154,7 @@ export class DeviceSourcesService {
             if (isUsed) throw new ConflictException('Cannot delete source is in use');
             return tx.sources.delete({ where: { id }});
         });
+        
         const view = toDeviceSourceView(deleted);
         this.events.deleted(view, actor.sub);
         return view;

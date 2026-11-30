@@ -146,6 +146,7 @@ export class DevicesService implements OnModuleDestroy {
                 include: this.deviceInclude,
             });
         });
+
         const view = await this.toDeviceView(device);
         this.events.created(view, actor.sub);
         return view;
@@ -206,6 +207,11 @@ export class DevicesService implements OnModuleDestroy {
     
     async update({ id, data, actor }: UpdateDeviceMsg): Promise<DeviceView> {
         const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM devices
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
             const current = await tx.devices.findUnique({
                 where: { id },
                 include: this.deviceInclude,
@@ -284,6 +290,7 @@ export class DevicesService implements OnModuleDestroy {
             });
             return { device: updated, changedFields };
         });
+
         const view = await this.toDeviceView(result.device);
         if (result.changedFields.length)
             this.events.updated(view, result.changedFields, actor.sub);
@@ -322,6 +329,7 @@ export class DevicesService implements OnModuleDestroy {
 
             return { updated, oldState: current.state };
         });
+        
         const view = await this.toDeviceView(result.updated);
         this.events.stateChanged(view, result.oldState, actor.sub);
         return view;

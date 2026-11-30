@@ -1,9 +1,10 @@
 import {
+    ConflictException,
     ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import {
     CreateHandoverDeviceMsg, DeleteHandoverDeviceMsg, FindHandoverDeviceMsg,
-    HandoverDeviceView, myParseDate, Paginated, Role, UpdateHandoverDeviceMsg,
+    HandoverDeviceView, myParseDate, Paginated, Role, TaskStage, UpdateHandoverDeviceMsg,
 } from '@app/shared';
 import { HandoverDevicesEventsPublisher } from '../../messaging/publishers/handover-devices-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -26,9 +27,11 @@ export class HandoverDevicesService {
     } satisfies Prisma.handover_devicesInclude;
 
     async create({ dto, actor }: CreateHandoverDeviceMsg): Promise<HandoverDeviceView> {
-        if (dto.taskId) 
-            await this.tasks.findById(dto.taskId);
-
+        if (dto.taskId) {
+            const taskStage = (await this.tasks.findById(dto.taskId)).stage;
+            if (taskStage !== TaskStage.IN_PROGRESS) 
+                throw new ConflictException('Task stage must be IN PROGRESS');
+        }
         const device = await this.devicesService.findById(dto.deviceId);
 
         const handover = await this.prisma.handover_devices.create({
@@ -42,6 +45,7 @@ export class HandoverDevicesService {
             },
             include: this.handoverDeviceInclude,
         });
+
         const view = toHandoverDeviceView(handover);
         this.events.created(view, actor.sub);
         return view;
@@ -100,7 +104,6 @@ export class HandoverDevicesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const handover = await tx.handover_devices.findUnique({
                 where: { id },
                 include: this.handoverDeviceInclude,
@@ -130,6 +133,7 @@ export class HandoverDevicesService {
 
             return { handover: updated, changedFields };
         });
+        
         const view = toHandoverDeviceView(result.handover);
         if (result.changedFields.length)
             this.events.updated(view, result.changedFields, actor.sub);
@@ -143,7 +147,6 @@ export class HandoverDevicesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const handover = await tx.handover_devices.findUnique({
                 where: { id },
                 select: { is_handovered: true, receiver_id: true },
@@ -162,9 +165,9 @@ export class HandoverDevicesService {
                 },
                 include: this.handoverDeviceInclude,
             });
-
             return { handover: updated };
         });
+
         const view = toHandoverDeviceView(result.handover);
         this.events.confirmed(view, actor.sub);
         return view;

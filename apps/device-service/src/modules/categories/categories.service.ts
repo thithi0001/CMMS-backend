@@ -150,15 +150,26 @@ export class CategoriesService {
     }
     
     async delete({ id, actor }: DeleteCategoryMsg): Promise<CategoryView> {
-        const category = await this.findById(id);
-        if (!category.isActive) return category;
-
-        const deleted = await this.prisma.categories.update({
-            where: { id },
-            data: { is_active: false },
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM categories
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const category = await tx.categories.findUnique({ where: { id }});
+            if (!category) throw new NotFoundException('Category not found');
+            if (!category.is_active) return { category, newlyDeleted: false };
+            
+            const updated = await this.prisma.categories.update({
+                where: { id },
+                data: { is_active: false },
+            });
+            return { category: updated, newlyDeleted: true };
         });
-        const view = toCategoryView(deleted);
-        this.events.deleted(view, actor.sub);
+
+        const view = toCategoryView(result.category);
+        if (result.newlyDeleted)
+            this.events.deleted(view, actor.sub);
         return view;
     }
 }
