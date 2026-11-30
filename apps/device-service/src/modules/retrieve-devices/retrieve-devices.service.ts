@@ -130,7 +130,7 @@ export class RetrieveDevicesService {
             if (!changedFields.length) 
                 return { retrieve, changedFields };
             
-            const updated = await this.prisma.retrieve_devices.update({
+            const updated = await tx.retrieve_devices.update({
                 where: { id: retrieve.id },
                 data: patch,
                 include: this.retrieveDeviceInclude,

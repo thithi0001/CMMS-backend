@@ -125,7 +125,7 @@ export class HandoverDevicesService {
             if (!changedFields.length) 
                 return { handover, changedFields };
             
-            const updated = await this.prisma.handover_devices.update({
+            const updated = await tx.handover_devices.update({
                 where: { id },
                 data: patch,
                 include: this.handoverDeviceInclude,
@@ -157,7 +157,7 @@ export class HandoverDevicesService {
             if (actor.employeeId !== handover.receiver_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-            const updated = await this.prisma.handover_devices.update({
+            const updated = await tx.handover_devices.update({
                 where: { id },
                 data: {
                     is_handovered: true,
