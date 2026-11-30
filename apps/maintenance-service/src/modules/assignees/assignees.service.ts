@@ -62,13 +62,12 @@ export class AssigneesService {
     }
 
     async create({ dto, actor }: CreateAssigneeMsg): Promise<AssigneeView> {
-        const result = await this.prisma.$transaction(async tx => {
+        const assignee = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM tasks 
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-
             const task = await this.tasks.findById(dto.taskId);
             if (actor.employeeId !== task.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
@@ -79,17 +78,15 @@ export class AssigneesService {
             if (assigneeRoleCode !== Role.TECHNICIAN)
                 throw new BadRequestException(`Cannot assign task to assigneeRoleCode}`);
 
-            const assignee = await this.prisma.assignees.create({
+            return tx.assignees.create({
                 data: {
                     task_id: task.id,
                     assignee_id: dto.assigneeId,
                 },
             });
-
-            return { assignee };
         });
 
-        const view = toAssigneeView(result.assignee);
+        const view = toAssigneeView(assignee);
         this.events.created(view, actor.sub);
         return view;
     }
@@ -109,7 +106,7 @@ export class AssigneesService {
             if (actor.employeeId !== task.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-            await this.prisma.assignees.delete({ where: { id }});
+            await tx.assignees.delete({ where: { id }});
             return { assignee };
         });
         this.events.deleted(result.assignee, actor.sub);

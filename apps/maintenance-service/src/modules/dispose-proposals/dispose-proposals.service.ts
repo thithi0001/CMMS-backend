@@ -107,7 +107,7 @@ export class DisposeProposalsService {
             if (!changedFields.length) 
                 return { proposal, changedFields };
     
-            const updated = await this.prisma.dispose_proposals.update({
+            const updated = await tx.dispose_proposals.update({
                 where: { id }, data: patch,
             });
             return { proposal: updated, changedFields };
@@ -140,7 +140,7 @@ export class DisposeProposalsService {
             if (actor.employeeId !== task.creatorId) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
-            return await this.prisma.dispose_proposals.update({
+            return tx.dispose_proposals.update({
                 where: { id }, data: { status: data.status },
             });
         });
@@ -164,7 +164,7 @@ export class DisposeProposalsService {
             if (actor.employeeId !== proposal.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            await this.prisma.dispose_proposals.delete({ where: { id }});
+            await tx.dispose_proposals.delete({ where: { id }});
             return { proposal };
         });
 

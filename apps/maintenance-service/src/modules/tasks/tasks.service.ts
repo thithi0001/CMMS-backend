@@ -161,7 +161,7 @@ export class TasksService {
             if (!changedFields.length) 
                 return { task, changedFields };
             
-            const updated = await this.prisma.tasks.update({
+            const updated = await tx.tasks.update({
                 where: { id }, data: patch,
                 include: this.taskInclude,
             });

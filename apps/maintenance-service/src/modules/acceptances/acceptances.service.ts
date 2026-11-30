@@ -75,7 +75,7 @@ export class AcceptancesService {
             if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            const acceptance = await this.prisma.acceptance_reports.create({
+            const acceptance = await tx.acceptance_reports.create({
                 data: {
                     creator_id: actor.employeeId,
                     task_id: task.id,
@@ -112,7 +112,7 @@ export class AcceptancesService {
                 .map(([k]) => k);
             if (!changedFields.length) return { acceptance, changedFields };
     
-            const updated = await this.prisma.acceptance_reports.update({
+            const updated = await tx.acceptance_reports.update({
                 where: { id }, data: patch,
             });
             return { acceptance: updated, changedFields };
@@ -152,7 +152,7 @@ export class AcceptancesService {
                 .map(([k]) => k);
             if (!changedFields.length) return { acceptance, changedFields };
     
-            const updated = await this.prisma.acceptance_reports.update({
+            const updated = await tx.acceptance_reports.update({
                 where: { id }, data: patch,
             });
             return { acceptance: updated, changedFields };
@@ -171,17 +171,19 @@ export class AcceptancesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
-            const acceptance = await this.findById(id);
+            const acceptance = await tx.acceptance_reports.findUnique({ where: { id }});
+            if (!acceptance) throw new NotFoundException('Acceptance report not found');
             if (acceptance.status !== AcceptanceStatus.PENDING)
                 throw new ForbiddenException('Forbid to delete this acceptance report');
-            if (actor.employeeId !== acceptance.creatorId)
+            if (actor.employeeId !== acceptance.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-            await this.prisma.acceptance_reports.delete({ where: { id }});
+            await tx.acceptance_reports.delete({ where: { id }});
             return { acceptance };
         });
-        this.events.deleted(result.acceptance, actor.sub);
-        return result.acceptance;
+
+        const view = toAcceptanceView(result.acceptance);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 }

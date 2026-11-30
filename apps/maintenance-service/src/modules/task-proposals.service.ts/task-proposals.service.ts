@@ -79,7 +79,7 @@ export class TaskProposalsService {
             if (!allowed) throw new UnauthorizedException('Unauthorized to perform this action');
             
     
-            return await this.prisma.task_proposals.create({
+            return tx.task_proposals.create({
                 data: {
                     creator_id: actor.employeeId,
                     task_id: task.id,
@@ -115,7 +115,7 @@ export class TaskProposalsService {
             if (!changedFields.length) 
                 return { proposal, changedFields };
     
-            const updated = await this.prisma.task_proposals.update({
+            const updated = await tx.task_proposals.update({
                 where: { id }, data: patch,
             });
             return { proposal: updated, changedFields };
@@ -148,7 +148,7 @@ export class TaskProposalsService {
             if (actor.employeeId !== task.creatorId) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
-            return await this.prisma.task_proposals.update({
+            return tx.task_proposals.update({
                 where: { id }, data: { status: data.status },
             });
         });
@@ -172,7 +172,7 @@ export class TaskProposalsService {
             if (actor.employeeId !== proposal.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            await this.prisma.task_proposals.delete({ where: { id }});
+            await tx.task_proposals.delete({ where: { id }});
             return { proposal };
         });
 

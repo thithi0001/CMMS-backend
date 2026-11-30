@@ -83,7 +83,7 @@ export class DamageReportsService {
             if (!task.deviceId)
                 throw new ConflictException('Device is required');
     
-            const report = await this.prisma.damage_reports.create({
+            const report = await tx.damage_reports.create({
                 data: {
                     creator_id: actor.employeeId,
                     task_id: task.id,
@@ -129,7 +129,7 @@ export class DamageReportsService {
             if (!changedFields.length) 
                 return { report, changedFields };
     
-            const updated = await this.prisma.damage_reports.update({
+            const updated = await tx.damage_reports.update({
                 where: { id }, data: patch, 
             });
 
@@ -162,7 +162,7 @@ export class DamageReportsService {
                 confirmer_id: actor.employeeId,
                 confirmed_at: new Date(),
             };
-            const updated = await this.prisma.damage_reports.update({
+            const updated = await tx.damage_reports.update({
                 where: { id }, data: patch, 
             });
             return { report: updated };
@@ -187,7 +187,7 @@ export class DamageReportsService {
             if (actor.employeeId !== report.creatorId)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            await this.prisma.damage_reports.delete({ where: { id }});
+            await tx.damage_reports.delete({ where: { id }});
             return { report };
         });
 
