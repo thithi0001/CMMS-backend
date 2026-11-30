@@ -31,6 +31,7 @@ export const TICKET_CMD = {
     FIND_BY_ID: 'cmd.ticket.find_by_id',
     FIND_HISTORY_BY_DEVICE: 'cmd.maintenance.find_history_by_device',
     CONFIRM: 'cmd.ticket.confirm',
+    RESOLVE: 'cmd.ticket.resolve',
     STATS: 'cmd.ticket.stats',
 } as const;
 

@@ -175,6 +175,15 @@ export class TicketsService {
         const ticket = await this.findById(id);
         if (!ticket.isConfirmed) throw new ConflictException('Ticket must be confirmed');
         if (ticket.isResolved) throw new ConflictException('Ticket is already resolved');
+        const existed = await this.prisma.task_ticket.findFirst({
+            where: {
+                tasks: { OR: [
+                    { stage: TaskStage.PASS },
+                    { stage: TaskStage.FAIL },
+                ]},
+            },
+        });
+        if (!existed) throw new ConflictException('At least ONE Task associated with this Ticket has been evaluated');
 
         const updated = await this.prisma.tickets.update({
             where: { id }, data: { is_resolved: true },
