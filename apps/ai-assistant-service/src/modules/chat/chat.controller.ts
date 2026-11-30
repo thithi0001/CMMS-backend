@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-	AI_CMD,
+import { AI_CMD } from '@app/shared';
+import type {
 	AskMsg,
 	DiagnoseMsg,
 	GetConversationMsg,
