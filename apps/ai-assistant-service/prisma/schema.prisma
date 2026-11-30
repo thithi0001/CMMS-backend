@@ -9,10 +9,10 @@ datasource db {
 }
 
 enum document_status {
-  UPLOADING
-  PROCESSING
-  READY
-  FAILED
+  uploading
+  processing
+  ready
+  failed
 }
 
 enum message_role {
@@ -27,7 +27,7 @@ model documents {
   file_name       String
   mime_type       String
   size_bytes      Int
-  status          document_status    @default(UPLOADING)
+  status          document_status    @default(uploading)
   error_message   String?
   device_type     String?
   manufacturer    String?

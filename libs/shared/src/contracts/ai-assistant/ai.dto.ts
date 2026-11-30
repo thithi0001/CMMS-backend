@@ -10,6 +10,7 @@ import {
 	Min,
 } from 'class-validator';
 import { RequestUploadDto } from '../storage/storage.dto';
+import { DocumentStatus } from './ai.enums';
 
 export class RequestDocumentUploadDto extends RequestUploadDto {
 	@IsOptional() @IsString() @MaxLength(200) title?: string;
@@ -22,8 +23,8 @@ export class ListDocumentsQueryDto {
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 	@IsOptional()
-	@IsIn(['UPLOADING', 'PROCESSING', 'READY', 'FAILED'])
-	status?: 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED';
+	@IsIn(Object.values(DocumentStatus))
+	status?: DocumentStatus;
 	@IsOptional() @IsString() deviceType?: string;
 }
 

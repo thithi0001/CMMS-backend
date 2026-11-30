@@ -1,6 +1,5 @@
 import { UploadTicket } from '../storage/storage.types';
-
-export type AiDocumentStatus = 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED';
+import { DocumentStatus, MessageRole } from './ai.enums';
 
 export interface DocumentView {
 	id: number;
@@ -8,7 +7,7 @@ export interface DocumentView {
 	fileName: string;
 	mimeType: string;
 	sizeBytes: number;
-	status: AiDocumentStatus;
+	status: DocumentStatus;
 	errorMessage: string | null;
 	deviceType: string | null;
 	manufacturer: string | null;
@@ -57,7 +56,7 @@ export interface ConversationView {
 
 export interface MessageView {
 	id: number;
-	role: 'USER' | 'ASSISTANT';
+	role: MessageRole;
 	content: string;
 	sources: AiSource[] | null;
 	createdAt: string;
