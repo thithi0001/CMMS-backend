@@ -1,0 +1,81 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum document_status {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum message_role {
+  USER
+  ASSISTANT
+}
+
+model documents {
+  id              Int                @id @default(autoincrement())
+  object_key      String             @unique
+  title           String
+  file_name       String
+  mime_type       String
+  size_bytes      Int
+  status          document_status    @default(UPLOADING)
+  error_message   String?
+  device_type     String?
+  manufacturer    String?
+  device_model    String?
+  chunk_count     Int                @default(0)
+  uploaded_by     Int
+  created_at      DateTime           @default(now())
+  updated_at      DateTime           @updatedAt
+  document_chunks document_chunks[]
+
+  @@index([status])
+  @@index([device_type])
+}
+
+model document_chunks {
+  id           Int        @id @default(autoincrement())
+  document_id  Int
+  documents    documents  @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  chunk_index  Int
+  page_number  Int?
+  content      String
+  embedding    Unsupported("vector(768)")?
+  created_at   DateTime   @default(now())
+
+  @@index([document_id])
+}
+
+model conversations {
+  id         Int        @id @default(autoincrement())
+  user_id    Int
+  title      String?
+  device_id  Int?
+  ticket_id  Int?
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+  messages   messages[]
+
+  @@index([user_id, updated_at])
+}
+
+model messages {
+  id              Int           @id @default(autoincrement())
+  conversation_id Int
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  role            message_role
+  content         String
+  sources          Json?
+  created_at      DateTime      @default(now())
+
+  @@index([conversation_id, created_at])
+}
