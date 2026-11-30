@@ -44,7 +44,6 @@ export class DeviceEmployeeService {
                 WHERE id = ${dto.deviceId} 
                 FOR UPDATE
             `;
-            
             const deviceCurrentState = (await this.devicesService.findById(dto.deviceId)).state;
             if (!isAllowedToChangeState(deviceCurrentState, DeviceState.IN_USE))
                 throw new ConflictException(`
@@ -65,7 +64,7 @@ export class DeviceEmployeeService {
                         || new Date(),
                 },
                 include: this.deviceEmployeeInclude,
-            })
+            });
         });
 
         const view = toDeviceEmployeeView(deviceEmployee);
@@ -127,7 +126,6 @@ export class DeviceEmployeeService {
                 WHERE id = ${id} 
                 FOR UPDATE
             `;
-            
             const existed = await tx.device_employee.findUnique({
                 where: { id }, 
                 select: { is_returned: true, device_id: true },
