@@ -194,6 +194,26 @@ export class UsersService {
         return view;
     }
 
+    // async checkLoginAttempts(id: number) {
+    //     const user = await this.findUserById(id);
+    //     if (!user || !user.is_active) return;
+        
+    //     if (user.failed_attempts < 5) {
+    //         // nếu failed < 5 thì increase
+    //         return this.prisma.users.update({
+    //             where: { id },
+    //             data: { failed_attempts: { increment: 1 }},
+    //         });
+    //     } else {
+    //         // nếu failed >= 5 thì this.deactivate rồi thêm thiết bị vào danh sách đen
+    //         addToBlackList();
+    //         return this.prisma.users.update({
+    //             where: { id },
+    //             data: { is_active: false },
+    //         });
+    //     }
+    // }
+
     async stats(): Promise<UserStats> {
         const [total, active, groups] = await Promise.all([
             this.prisma.users.count(),

@@ -31,14 +31,24 @@ export class AuthService {
             false;
 
         if (!user || !correctPassword) {
+            // check user exist + correct password 
             this.events.loginFailed({
                 username, 
-                reason: user ? 'WRONG_PASSWORD' : 'USER_NOT_FOUND'
+                reason: user ? 'WRONG_PASSWORD' : 'USER_NOT_FOUND' // chỉ cho admin xem 
             });
-            throw new UnauthorizedException('Wrong username or password');
-            
+            throw new UnauthorizedException('Wrong username or password'); // cho trình duyệt xem 
         }
+            
+        // if (user && !correctPassword) {
+        //     // check failed attempts 
+        //     tăng failed attempts 
+        //     nếu >= 5 
+        //         inactive tài khoản
+        //         thêm thiết bị vào danh sách đen - chưa triển khai
+        // }
+
         if (!user.is_active) {
+            // check user active 
             this.events.loginFailed({
                 username, 
                 reason: 'INACTIVE'
@@ -135,7 +145,7 @@ export class AuthService {
             actorId,
             await bcrypt.hash(dto.newPassword, 12)
         );
-        this.events.passwordChanged(actorId);
+        this.events.passwordChanged(actorId, user.username);
         return {
             message: 'Password changed successfully'
         };
