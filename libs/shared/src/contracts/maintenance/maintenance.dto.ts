@@ -6,7 +6,7 @@ import {
 } from 'class-validator';
 import { Role } from '@app/shared/types/role';
 import { FindQueryDto } from '@app/shared/types/find-query';
-import { TaskStage, TaskTag, Priority } from './maintenance.enums';
+import { TaskStage, TaskTag, Priority, AcceptanceStatus, ProposalStatus } from './maintenance.enums';
 
 export class CreateTaskDto {
     @IsString() title!: string;
@@ -30,6 +30,7 @@ export class ChangeTaskStageDto {
 
 export class FindTaskQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @IsInt() @Min(1) ticketId?: number;
     @IsOptional() @IsIn(Object.values(TaskTag)) tag?: TaskTag;
     @IsOptional() @IsIn(Object.values(TaskStage)) stage?: TaskStage;
 }
@@ -50,90 +51,79 @@ export class UpdateTicketDto {
 export class FindTicketQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsBoolean() isConfirmed?: boolean;
+    @IsOptional() @IsBoolean() isResolved?: boolean;
     @IsOptional() @IsIn(Object.values(Priority)) priority?: Priority;
 }
 
 export class CreateAssigneeDto {
-    assigneeId
-    taskId
-    deadline
-}
-
-export class UpdateAssigneeDto {
-    status
-    deadline
+    @IsInt() @Min(1) assigneeId!: number;
+    @IsInt() @Min(1) taskId!: number;
+    @IsOptional() @IsDateString() deadline?: string;
 }
 
 export class FindAssigneeQueryDto extends FindQueryDto {
-    taskId
-    status
+    @IsOptional() @IsInt() @Min(1) taskId?: number;
 }
 
-export class CreaeteTaskProposalDto {
-    taskId
-    content
+export class CreateTaskProposalDto {
+    @IsInt() @Min(1) taskId!: number;
+    @IsOptional() @IsString() content?: string;
 }
 
 export class UpdateTaskProposalDto {
-    content
-    managerReview
-    status
+    @IsOptional() @IsString() content?: string;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
-export class FindTaskProposalQueryDto {
-    userId
-    taskId
-    status
+export class FindTaskProposalQueryDto extends FindQueryDto {
+    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateDamageReportDto {
-    taskId
-    deviceId
-    content
+    @IsInt() @Min(1) taskId!: number;
+    @IsOptional() @IsString() content?: string;
 }
 
 export class UpdateDamageReportDto {
-    content
-    status
+    @IsOptional() @IsString() content?: string;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
-export class FindDamageReportQueryDto {
-    userId
-    taskId
-    deviceId
-    status
+export class FindDamageReportQueryDto extends FindQueryDto {
+    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateDisposeProposalDto {
-    taskId
-    deviceId
-    content
+    @IsInt() @Min(1) taskId!: number;
+    @IsOptional() @IsString() content?: string;
 }
 
 export class UpdateDisposeProposalDto {
-    content
-    status
+    @IsOptional() @IsString() content?: string;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class FindDisposeProposalQueryDto extends FindQueryDto {
-    taskId
-    deviceId
-    status
+    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateAcceptanceDto {
-    taskId
-    content
+    @IsInt() @Min(1) taskId!: number;
+    @IsOptional() @IsString() content?: string;
 }
 
 export class UpdateAcceptanceDto {
-    content
-    managerReview
-    status
+    @IsOptional() @IsString() content?: string;
+    @IsOptional() @IsString() review?: string;
+    @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
 }
 
-export class FindAcceptanceQueryDto {
-    userId
-    taskId
-    status
+export class FindAcceptanceQueryDto extends FindQueryDto {
+    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
 }

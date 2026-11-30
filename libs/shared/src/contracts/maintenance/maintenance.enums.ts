@@ -19,17 +19,9 @@ export type TaskStage = (typeof TaskStage)[keyof typeof TaskStage];
 export const Priority = {
     LOW: 'low',
     MEDIUM: 'medium',
-    HIGN: 'hign',
+    HIGH: 'high',
 } as const;
 export type Priority = (typeof Priority)[keyof typeof Priority];
-
-export const AssigneeStatus = {
-    PENDING: 'pending',
-    CONFIRMED: 'confirmed',
-    EXPIRED: 'expired',
-    CANCELLED: 'cancelled',
-} as const;
-export type AssigneeStatus = (typeof AssigneeStatus)[keyof typeof AssigneeStatus];
 
 export const AcceptanceStatus = {
     PENDING: 'pending',

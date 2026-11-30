@@ -19,7 +19,7 @@ export class TasksController {
     }
 
     @MessagePattern(TASK_CMD.UPDATE)
-    udpate(@Payload() msg: UpdateTaskMsg) {
+    update(@Payload() msg: UpdateTaskMsg) {
         return this.tasks.update(msg);
     }
 
@@ -62,6 +62,16 @@ export class TasksController {
     evaluate(@Payload() msg: ChangeTaskStageMsg) {
         return this.tasks.evaluate(msg);
     }
+
+    // @MessagePattern(TASK_CMD.ATTACH_TICKET)
+    // attachTicket(@Payload() msg: ) {
+    //     return this.(msg);
+    // }
+
+    // @MessagePattern(TASK_CMD.ATTACH_DEVICE)
+    // attachDevice(@Payload() msg: ) {
+    //     return this.(msg);
+    // }
 
     @MessagePattern(TASK_CMD.STATS)
     stats() {

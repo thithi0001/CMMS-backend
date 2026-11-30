@@ -30,7 +30,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post()
     create(@Body() dto: CreateTaskDto, @CurrentUser() actor: JwtPayload) {
         return this.bus.send<TaskView, CreateTaskMsg>(
@@ -40,7 +40,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
@@ -54,7 +54,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Delete(':id')
     delete(
         @Param('id', ParseIntPipe) id: number,
@@ -90,7 +90,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/cancel')
     cancel(
         @Param('id', ParseIntPipe) id: number,
@@ -103,7 +103,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/reopen')
     reopen(
         @Param('id', ParseIntPipe) id: number,
@@ -116,7 +116,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/evaluate')
     evaluate(
         @Param('id', ParseIntPipe) id: number,
@@ -129,6 +129,34 @@ export class TasksController {
             }
         );
     }
+
+    // @Roles(Role.ADMIN, Role.MANAGER)
+    // @Post(':id/attach/tickets')
+    // attachTicket(
+    //     @Param('id', ParseIntPipe) id: number,
+    //     @Body() dto: ,
+    //     @CurrentUser() actor: JwtPayload,
+    // ) {
+    //     return this.bus.send<, >(
+    //         TASK_CMD., {
+    //             id, data: dto, actor,
+    //         }
+    //     );
+    // }
+
+    // @Roles(Role.ADMIN, Role.MANAGER)
+    // @Post(':id/attach/devices')
+    // attachDevice(
+    //     @Param('id', ParseIntPipe) id: number,
+    //     @Body() dto: ,
+    //     @CurrentUser() actor: JwtPayload,
+    // ) {
+    //     return this.bus.send<, >(
+    //         TASK_CMD., {
+    //             id, data: dto, actor,
+    //         }
+    //     );
+    // }
 
     //   @Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
     //   @Get('stats')

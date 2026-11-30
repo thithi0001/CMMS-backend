@@ -10,46 +10,42 @@ datasource db {
 }
 
 model acceptance_reports {
-  id             Int                      @id @default(autoincrement())
-  creator_id     Int
-  task_id        Int
-  content        String?
-  manager_review String?
-  status         acceptance_report_status @default(pending)
-  approved_at    DateTime?                @db.Timestamptz(6)
-  created_at     DateTime?                @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?                @default(now()) @db.Timestamptz(6)
-  tasks          tasks                    @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id          Int                      @id @default(autoincrement())
+  creator_id  Int
+  task_id     Int
+  content     String?
+  review      String?
+  status      acceptance_report_status @default(pending)
+  approved_at DateTime?                @db.Timestamptz(6)
+  created_at  DateTime?                @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime?                @default(now()) @db.Timestamptz(6)
+  approver_id Int?
+  tasks       tasks                    @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([task_id], map: "idx_acceptance_reports_task_id")
 }
 
 model assignees {
-  id                    Int             @id @default(autoincrement())
-  assignee_id           Int
-  task_id               Int
-  status                assignee_status @default(pending)
-  confirmation_deadline DateTime?       @db.Timestamptz(6)
-  confirmed_at          DateTime?       @db.Timestamptz(6)
-  created_at            DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime?       @default(now()) @db.Timestamptz(6)
-  tasks                 tasks           @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
-  @@index([assignee_id, status], map: "idx_assignees_assignee_status")
+  id          Int       @id @default(autoincrement())
+  assignee_id Int
+  task_id     Int
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  tasks       tasks     @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model damage_reports {
-  id          Int             @id @default(autoincrement())
-  creator_id  Int
-  task_id     Int
-  device_id   Int?
-  content     String?
-  status      proposal_status @default(pending)
-  approved_at DateTime?       @db.Timestamptz(6)
-  created_at  DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime?       @default(now()) @db.Timestamptz(6)
-  approver_id Int?
-  tasks       tasks           @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id           Int             @id @default(autoincrement())
+  creator_id   Int
+  task_id      Int
+  device_id    Int
+  content      String?
+  status       proposal_status @default(pending)
+  confirmed_at DateTime?       @db.Timestamptz(6)
+  created_at   DateTime?       @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?       @default(now()) @db.Timestamptz(6)
+  confirmer_id Int?
+  tasks        tasks           @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([task_id], map: "idx_damage_reports_task_id")
 }
@@ -58,7 +54,7 @@ model dispose_proposals {
   id          Int             @id @default(autoincrement())
   creator_id  Int
   task_id     Int
-  device_id   Int?
+  device_id   Int
   content     String?
   status      proposal_status @default(pending)
   approved_at DateTime?       @db.Timestamptz(6)
@@ -94,16 +90,15 @@ model task_device {
 }
 
 model task_proposals {
-  id             Int             @id @default(autoincrement())
-  creator_id     Int
-  task_id        Int
-  content        String?
-  manager_review String?
-  status         proposal_status @default(pending)
-  approved_at    DateTime?       @db.Timestamptz(6)
-  created_at     DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?       @default(now()) @db.Timestamptz(6)
-  tasks          tasks           @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id          Int             @id @default(autoincrement())
+  creator_id  Int
+  task_id     Int
+  content     String?
+  status      proposal_status @default(pending)
+  approved_at DateTime?       @db.Timestamptz(6)
+  created_at  DateTime?       @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime?       @default(now()) @db.Timestamptz(6)
+  tasks       tasks           @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([task_id], map: "idx_task_proposals_task_id")
 }
@@ -151,6 +146,7 @@ model tickets {
   img_url      String?
   created_at   DateTime?     @default(now()) @db.Timestamptz(6)
   updated_at   DateTime?     @default(now()) @db.Timestamptz(6)
+  is_resolved  Boolean       @default(false)
   task_ticket  task_ticket[]
 
   @@index([device_id], map: "idx_tickets_device_id")
@@ -162,13 +158,6 @@ enum acceptance_report_status {
   fail
 }
 
-enum assignee_status {
-  pending
-  confirmed
-  expired
-  cancelled
-}
-
 enum event_status {
   pending
   published
@@ -177,7 +166,7 @@ enum event_status {
 enum priority {
   low
   medium
-  hign
+  high
 }
 
 enum proposal_status {

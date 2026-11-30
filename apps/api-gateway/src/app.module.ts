@@ -7,30 +7,33 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { DevicesModule } from './modules/devices/devices.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: ['app/api-gateway/.env', '.env'],
-    }),
-    JwtModule.registerAsync({
-      global: true,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
-      })
-    }),
-    BusModule,
-    AuthModule,
-    UsersModule,
-    MaintenanceModule,
-    InventoryModule,
-  ],
-  providers: [
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: RolesGuard },
-  ],
-}) export class AppModule {}
+    imports: [
+        ConfigModule.forRoot({
+            isGlobal: true,
+            envFilePath: ['app/api-gateway/.env', '.env'],
+        }),
+        JwtModule.registerAsync({
+            global: true,
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+                secret: config.getOrThrow<string>('JWT_SECRET'),
+            }),
+        }),
+        BusModule,
+        AuthModule,
+        UsersModule,
+        DevicesModule,
+        MaintenanceModule,
+        InventoryModule,
+    ],
+    providers: [
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: APP_GUARD, useClass: RolesGuard },
+    ],
+})
+export class AppModule { }

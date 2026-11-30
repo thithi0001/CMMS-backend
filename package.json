@@ -11,7 +11,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/apps/api-gateway/main",
+    "start:prod": "node dist/apps/api-gateway/apps/api-gateway/src/main.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -23,6 +23,11 @@
     "prisma:generate:user": "prisma generate --config apps/user-service/prisma.config.ts",
     "prisma:studio:user": "prisma studio --config apps/user-service/prisma.config.ts",
     "start:user": "nest start user-service --watch",
+    
+    "prisma:pull:device": "prisma db pull --config apps/device-service/prisma.config.ts",
+    "prisma:generate:device": "prisma generate --config apps/device-service/prisma.config.ts",
+    "prisma:studio:device": "prisma studio --config apps/device-service/prisma.config.ts",
+    "start:device": "nest start device-service --watch",
     
     "prisma:pull:maintenance": "prisma db pull --config apps/maintenance-service/prisma.config.ts",
     "prisma:generate:maintenance": "prisma generate --config apps/maintenance-service/prisma.config.ts",

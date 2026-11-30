@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
 import { 
-    IsOptional, IsInt, Min, Max, IsString, Matches, IsDateString
+    IsOptional, IsInt, Min, Max, IsString, Matches, IsDateString,
+    IsBoolean
 } from "class-validator";
 
 export class FindQueryDto {
@@ -8,14 +9,14 @@ export class FindQueryDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
-    page?: number;
+    page?: number = 1;
 
     @IsOptional()
     @Type(() => Number)
     @IsInt()
     @Min(1)
     @Max(100)
-    limit?: number;
+    limit?: number = 20;
     
     @IsOptional()
     @Type(() => Number)
@@ -23,6 +24,8 @@ export class FindQueryDto {
     @Min(1)
     @Max(100)
     userId?: number;
+
+    @IsOptional() @IsBoolean() me?: boolean = true;
     
     @IsOptional() @IsString() search?: string;
 
