@@ -5,19 +5,19 @@ import { PrismaClient } from './generated/client';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  constructor(config: ConfigService) {
-    super({
-      adapter: new PrismaPg({
-        connectionString: config.getOrThrow<string>('DATABASE_URL'),
-      }),
-    });
-  }
+    constructor(config: ConfigService) {
+        super({
+            adapter: new PrismaPg({
+                connectionString: config.getOrThrow<string>('DATABASE_URL'),
+            }),
+        });
+    }
 
-  async onModuleInit() {
-    await this.$connect();
-  }
+    async onModuleInit() {
+        await this.$connect();
+    }
 
-  async onModuleDestroy() {
-    await this.$disconnect();
-  }
+    async onModuleDestroy() {
+        await this.$disconnect();
+    }
 }

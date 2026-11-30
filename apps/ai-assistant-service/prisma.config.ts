@@ -2,10 +2,12 @@ import { defineConfig, env } from 'prisma/config';
 import * as dotenv from 'dotenv';
 import { resolve } from 'path';
 
-dotenv.config({ path: resolve(process.cwd(), 'apps/ai-assistant-service/.env') });
+dotenv.config({
+	path: resolve(process.cwd(), 'apps/ai-assistant-service/.env')
+});
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
-  datasource: { url: env('DIRECT_URL') },
+	schema: 'prisma/schema.prisma',
+	migrations: { path: 'prisma/migrations' },
+	datasource: { url: env('DATABASE_URL') },
 });

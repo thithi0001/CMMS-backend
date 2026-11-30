@@ -19,91 +19,91 @@ export const PLANNER_SYSTEM_PROMPT = `Bạn tạo truy vấn tìm kiếm cho kho
 - Chỉ trả JSON theo schema.`;
 
 export const DEFAULT_DIAGNOSE_QUESTION =
-  'Hãy chẩn đoán các nguyên nhân có thể của sự cố này và đề xuất các bước kiểm tra, xử lý theo thứ tự ưu tiên.';
+    'Hãy chẩn đoán các nguyên nhân có thể của sự cố này và đề xuất các bước kiểm tra, xử lý theo thứ tự ưu tiên.';
 
 export const esc = (text: string) => text.replace(/</g, '‹').replace(/>/g, '›');
 export const clip = (text: string | null | undefined, maxLength: number) =>
-  !text ? '' : text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+    !text ? '' : text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
 
 export function describeDevice(device: DeviceView): string {
-  return [
-    `Tên: ${device.code}`,
-    device.category?.name && `Loại: ${device.category.name}`,
-    device.manufacturer?.name && `Hãng: ${device.manufacturer.name}`,
-    device.model && `Model: ${device.model}`,
-    device.serialNumber && `Số serial: ${device.serialNumber}`,
-    device.installLocation && `Vị trí: ${device.installLocation}`,
-    `Trạng thái: ${device.state}`,
-  ]
-    .filter(Boolean)
-    .map((line) => esc(String(line)))
-    .join('\n');
+    return [
+        `Tên: ${device.code}`,
+        device.category?.name && `Loại: ${device.category.name}`,
+        device.manufacturer?.name && `Hãng: ${device.manufacturer.name}`,
+        device.model && `Model: ${device.model}`,
+        device.serialNumber && `Số serial: ${device.serialNumber}`,
+        device.installLocation && `Vị trí: ${device.installLocation}`,
+        `Trạng thái: ${device.state}`,
+    ]
+        .filter(Boolean)
+        .map((line) => esc(String(line)))
+        .join('\n');
 }
 
 export function describeTicket(ticket: TicketView): string {
-  return esc(
-    [
-      `Phiếu: ${clip(ticket.description, 120) || `Phiếu #${ticket.id}`}`,
-      `Người báo (mã nhân viên): ${ticket.creatorId}`,
-      `Mô tả sự cố: ${clip(ticket.description, 1500)}`,
-      `Trạng thái: ${ticket.isConfirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}`,
-    ].join('\n'),
-  );
+    return esc(
+        [
+            `Phiếu: ${clip(ticket.description, 120) || `Phiếu #${ticket.id}`}`,
+            `Người báo (mã nhân viên): ${ticket.creatorId}`,
+            `Mô tả sự cố: ${clip(ticket.description, 1500)}`,
+            `Trạng thái: ${ticket.isConfirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}`,
+        ].join('\n'),
+    );
 }
 
 export function describeHistory(history: TicketView[]): string {
-  return history
-    .map(
-      (ticket, index) =>
-        `${index + 1}. [${ticket.createdAt?.slice(0, 10) ?? 'không rõ ngày'}] ` +
-        `${esc(clip(ticket.description, 300) || `Phiếu #${ticket.id}`)} | ` +
-        `${ticket.isConfirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}`,
-    )
-    .join('\n');
+    return history
+        .map(
+            (ticket, index) =>
+                `${index + 1}. [${ticket.createdAt?.slice(0, 10) ?? 'không rõ ngày'}] ` +
+                `${esc(clip(ticket.description, 300) || `Phiếu #${ticket.id}`)} | ` +
+                `${ticket.isConfirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}`,
+        )
+        .join('\n');
 }
 
 export interface ChatHistoryItem {
-  role: 'USER' | 'ASSISTANT';
-  content: string;
+    role: 'USER' | 'ASSISTANT';
+    content: string;
 }
 
 export function buildAnswerContents(params: {
-  question: string;
-  device?: DeviceView;
-  ticket?: TicketView;
-  history: TicketView[];
-  hits: ChunkHit[];
-  chat: ChatHistoryItem[];
+    question: string;
+    device?: DeviceView;
+    ticket?: TicketView;
+    history: TicketView[];
+    hits: ChunkHit[];
+    chat: ChatHistoryItem[];
 }): GeminiTurn[] {
-  const sections: string[] = [];
-  if (params.ticket) {
-    sections.push(`<mo_ta_su_co>\n${describeTicket(params.ticket)}\n</mo_ta_su_co>`);
-  }
-  if (params.device) {
-    sections.push(`<thiet_bi>\n${describeDevice(params.device)}\n</thiet_bi>`);
-  }
-  if (params.history.length) {
+    const sections: string[] = [];
+    if (params.ticket) {
+        sections.push(`<mo_ta_su_co>\n${describeTicket(params.ticket)}\n</mo_ta_su_co>`);
+    }
+    if (params.device) {
+        sections.push(`<thiet_bi>\n${describeDevice(params.device)}\n</thiet_bi>`);
+    }
+    if (params.history.length) {
+        sections.push(
+            `<lich_su_sua_chua>\n${describeHistory(params.history)}\n</lich_su_sua_chua>`,
+        );
+    }
     sections.push(
-      `<lich_su_sua_chua>\n${describeHistory(params.history)}\n</lich_su_sua_chua>`,
+        params.hits.length
+            ? params.hits
+                .map(
+                    (hit, index) =>
+                        `<tai_lieu stt="${index + 1}" nguon="${esc(hit.fileName)}" trang="${hit.pageNumber ?? ''}">\n${esc(hit.content)}\n</tai_lieu>`,
+                )
+                .join('\n')
+            : '<tai_lieu>Không tìm thấy đoạn tài liệu nào đủ liên quan.</tai_lieu>',
     );
-  }
-  sections.push(
-    params.hits.length
-      ? params.hits
-          .map(
-            (hit, index) =>
-              `<tai_lieu stt="${index + 1}" nguon="${esc(hit.fileName)}" trang="${hit.pageNumber ?? ''}">\n${esc(hit.content)}\n</tai_lieu>`,
-          )
-          .join('\n')
-      : '<tai_lieu>Không tìm thấy đoạn tài liệu nào đủ liên quan.</tai_lieu>',
-  );
-  sections.push(`<cau_hoi>\n${esc(params.question)}\n</cau_hoi>`);
+    sections.push(`<cau_hoi>\n${esc(params.question)}\n</cau_hoi>`);
 
-  return [
-    ...params.chat.map<GeminiTurn>((message) => ({
-      role: message.role === 'USER' ? 'user' : 'model',
-      parts: [{ text: message.content }],
-    })),
-    { role: 'user', parts: [{ text: sections.join('\n\n') }] },
-  ];
+    return [
+        ...params.chat.map<GeminiTurn>((message) => ({
+            role: message.role === 'USER' ? 'user' : 'model',
+            parts: [{ text: message.content }],
+        })),
+        { role: 'user', parts: [{ text: sections.join('\n\n') }] },
+    ];
 }

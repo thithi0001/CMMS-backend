@@ -3,7 +3,7 @@ import { BusService } from './bus.service';
 
 @Global()
 @Module({
-  providers: [BusService],
-  exports: [BusService],
+	providers: [BusService],
+	exports: [BusService],
 })
-export class BusModule {}
+export class BusModule { }

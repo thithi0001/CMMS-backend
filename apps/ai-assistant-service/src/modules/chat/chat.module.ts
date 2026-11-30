@@ -8,14 +8,14 @@ import { QueryPlannerService } from './query-planner.service';
 import { RetrievalService } from './retrieval.service';
 
 @Module({
-  imports: [DocumentsModule],
-  controllers: [ChatController],
-  providers: [
-    ChatService,
-    ContextService,
-    ConversationsService,
-    QueryPlannerService,
-    RetrievalService,
-  ],
+	imports: [DocumentsModule],
+	controllers: [ChatController],
+	providers: [
+		ChatService,
+		ContextService,
+		ConversationsService,
+		QueryPlannerService,
+		RetrievalService,
+	],
 })
-export class ChatModule {}
+export class ChatModule { }

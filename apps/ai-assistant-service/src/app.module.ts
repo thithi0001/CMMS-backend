@@ -9,18 +9,18 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: ['apps/ai-assistant-service/.env', '.env'],
-    }),
-    PrismaModule,
-    MessagingModule,
-    BusModule,
-    StorageModule,
-    GeminiModule,
-    DocumentsModule,
-    ChatModule,
-  ],
+	imports: [
+		ConfigModule.forRoot({
+			isGlobal: true,
+			envFilePath: ['apps/ai-assistant-service/.env', '.env'],
+		}),
+		PrismaModule,
+		MessagingModule,
+		BusModule,
+		StorageModule,
+		GeminiModule,
+		DocumentsModule,
+		ChatModule,
+	],
 })
-export class AppModule {}
+export class AppModule { }

@@ -6,17 +6,17 @@ import { AiEventsPublisher } from './ai-events.publisher';
 
 @Global()
 @Module({
-  imports: [
-    ClientsModule.registerAsync([
-      {
-        name: BUS_CLIENT,
-        inject: [ConfigService],
-        useFactory: (config: ConfigService) =>
-          busClientOptions(config.getOrThrow<string>('RABBITMQ_URL')),
-      },
-    ]),
-  ],
-  providers: [AiEventsPublisher],
-  exports: [AiEventsPublisher, ClientsModule],
+	imports: [
+		ClientsModule.registerAsync([
+			{
+				name: BUS_CLIENT,
+				inject: [ConfigService],
+				useFactory: (config: ConfigService) =>
+					busClientOptions(config.getOrThrow<string>('RABBITMQ_URL')),
+			},
+		]),
+	],
+	providers: [AiEventsPublisher],
+	exports: [AiEventsPublisher, ClientsModule],
 })
-export class MessagingModule {}
+export class MessagingModule { }

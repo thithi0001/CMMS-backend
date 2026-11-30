@@ -4,8 +4,8 @@ import { DocumentsService } from './documents.service';
 import { VectorStoreService } from './vector-store.service';
 
 @Module({
-  controllers: [DocumentsController],
-  providers: [DocumentsService, VectorStoreService],
-  exports: [VectorStoreService],
+	controllers: [DocumentsController],
+	providers: [DocumentsService, VectorStoreService],
+	exports: [VectorStoreService],
 })
-export class DocumentsModule {}
+export class DocumentsModule { }

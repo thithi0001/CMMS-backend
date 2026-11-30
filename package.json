@@ -41,7 +41,6 @@
     "start:inventory": "nest start inventory-service --watch",
 
     "prisma:generate:ai": "prisma generate --config apps/ai-assistant-service/prisma.config.ts",
-    "prisma:migrate:ai": "prisma migrate dev --config apps/ai-assistant-service/prisma.config.ts",
     "prisma:deploy:ai": "prisma migrate deploy --config apps/ai-assistant-service/prisma.config.ts",
     "prisma:studio:ai": "prisma studio --config apps/ai-assistant-service/prisma.config.ts",
     "start:ai": "nest start ai-assistant-service --watch"
