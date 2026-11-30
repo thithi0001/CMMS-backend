@@ -1,3 +1,4 @@
+import { MessageRole } from '@app/shared';
 import type { DeviceView, TicketView } from '@app/shared';
 import type { GeminiTurn } from '../../gemini/gemini.service';
 import type { ChunkHit } from '../documents/vector-store.service';
@@ -63,7 +64,7 @@ export function describeHistory(history: TicketView[]): string {
 }
 
 export interface ChatHistoryItem {
-    role: 'USER' | 'ASSISTANT';
+    role: MessageRole;
     content: string;
 }
 
@@ -101,9 +102,9 @@ export function buildAnswerContents(params: {
 
     return [
         ...params.chat.map<GeminiTurn>((message) => ({
-            role: message.role === 'USER' ? 'user' : 'model',
+            role: message.role === MessageRole.USER ? MessageRole.USER : 'model',
             parts: [{ text: message.content }],
         })),
-        { role: 'user', parts: [{ text: sections.join('\n\n') }] },
+        { role: MessageRole.USER, parts: [{ text: sections.join('\n\n') }] },
     ];
 }

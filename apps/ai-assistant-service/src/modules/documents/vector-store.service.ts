@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { DocumentStatus } from '@app/shared';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Chunk } from './text-chunker';
@@ -75,7 +76,7 @@ export class VectorStoreService {
 				1 - (c.embedding <=> ${vectorValue}::vector) AS score
 			FROM document_chunks c
 			JOIN documents d ON d.id = c.document_id
-			WHERE d.status = 'READY' ${extra}
+			WHERE d.status = ${DocumentStatus.READY}::document_status ${extra}
 			ORDER BY c.embedding <=> ${vectorValue}::vector
 			LIMIT ${topK}
 		`;

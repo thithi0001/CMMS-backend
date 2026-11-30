@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MessageRole } from '@app/shared';
 import type {
 	AiSource,
 	ConversationDetail,
@@ -68,13 +69,13 @@ export class ConversationsService {
 				data: [
 					{
 						conversation_id: id,
-						role: 'USER',
+						role: MessageRole.USER,
 						content: params.question,
 						created_at: new Date(now),
 					},
 					{
 						conversation_id: id,
-						role: 'ASSISTANT',
+						role: MessageRole.ASSISTANT,
 						content: params.answer,
 						sources: params.sources.map((source) => ({
 							index: source.index,

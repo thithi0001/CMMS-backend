@@ -16,8 +16,8 @@ enum document_status {
 }
 
 enum message_role {
-  USER
-  ASSISTANT
+  user
+  assistant
 }
 
 model documents {

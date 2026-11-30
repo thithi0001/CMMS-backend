@@ -19,6 +19,7 @@ import {
 	ListDocumentsQueryDto,
 	Paginated,
 	RequestDocumentUploadMsg,
+	DocumentStatus,
 	Role,
 } from '@app/shared';
 import {
@@ -61,8 +62,11 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 	async onApplicationBootstrap() {
 		const { count } = await this.prisma.documents.updateMany({
-			where: { status: 'PROCESSING' },
-			data: { status: 'FAILED', error_message: 'Bị gián đoạn do service khởi động lại' },
+			where: { status: DocumentStatus.PROCESSING },
+			data: {
+				status: DocumentStatus.FAILED,
+				error_message: 'Bị gián đoạn do service khởi động lại',
+			},
 		});
 		if (count) this.logger.warn(`Đã đánh dấu FAILED ${count} tài liệu bị kẹt`);
 
@@ -88,7 +92,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		const document = await this.prisma.documents.create({
 			data: {
 				object_key: objectKey,
-				status: 'UPLOADING',
+				status: DocumentStatus.UPLOADING,
 				title: dto.title?.trim() || dto.fileName.replace(/\.[^.]+$/, ''),
 				file_name: dto.fileName,
 				mime_type: dto.mimeType,
@@ -107,7 +111,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		if (document.uploaded_by !== actor.sub && actor.roleCode !== Role.ADMIN) {
 			throw new ForbiddenException('Bạn không có quyền xác nhận tài liệu này');
 		}
-		if (document.status !== 'UPLOADING') return toDocumentView(document);
+		if (document.status !== DocumentStatus.UPLOADING) return toDocumentView(document);
 
 		let sizeBytes: number;
 		try {
@@ -130,8 +134,8 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		}
 
 		const { count } = await this.prisma.documents.updateMany({
-			where: { id, status: 'UPLOADING' },
-			data: { status: 'PROCESSING', size_bytes: sizeBytes },
+			where: { id, status: DocumentStatus.UPLOADING },
+			data: { status: DocumentStatus.PROCESSING, size_bytes: sizeBytes },
 		});
 		if (!count) return this.get({ id });
 
@@ -167,7 +171,11 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			await this.store.replaceChunks(id, chunks, vectors);
 			await this.prisma.documents.update({
 				where: { id },
-				data: { status: 'READY', chunk_count: chunks.length, error_message: null },
+				data: {
+					status: DocumentStatus.READY,
+					chunk_count: chunks.length,
+					error_message: null,
+				},
 			});
 			this.events.documentReady({ documentId: id, fileName, chunkCount: chunks.length });
 			this.logger.log(`Tài liệu ${id} sẵn sàng (${chunks.length} đoạn)`);
@@ -177,7 +185,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			try {
 				await this.prisma.documents.update({
 					where: { id },
-					data: { status: 'FAILED', error_message: reason.slice(0, 500) },
+					data: { status: DocumentStatus.FAILED, error_message: reason.slice(0, 500) },
 				});
 			} catch (updateError: unknown) {
 				this.logger.warn(
@@ -190,12 +198,15 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 	async reindex({ id }: DocumentIdMsg): Promise<DocumentView> {
 		const document = await this.findOrFail(id);
-		if (document.status === 'UPLOADING' || document.status === 'PROCESSING') {
+		if (
+			document.status === DocumentStatus.UPLOADING ||
+			document.status === DocumentStatus.PROCESSING
+		) {
 			throw new ConflictException('Tài liệu đang được tải lên hoặc xử lý');
 		}
 		await this.prisma.documents.update({
 			where: { id },
-			data: { status: 'PROCESSING', error_message: null },
+			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
 		setImmediate(() => void this.process(id));
 		return this.get({ id });
@@ -203,13 +214,13 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 	async reindexAll(): Promise<{ message: string; count: number }> {
 		const documents = await this.prisma.documents.findMany({
-			where: { status: { in: ['READY', 'FAILED'] } },
+			where: { status: { in: [DocumentStatus.READY, DocumentStatus.FAILED] } },
 			select: { id: true },
 		});
 		const ids = documents.map((document) => document.id);
 		await this.prisma.documents.updateMany({
 			where: { id: { in: ids } },
-			data: { status: 'PROCESSING', error_message: null },
+			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
 		setImmediate(() => void this.processSequentially(ids));
 		return { message: `Đang embed lại ${ids.length} tài liệu`, count: ids.length };
@@ -246,7 +257,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 	async getDownloadUrl({ id, download }: DocumentDownloadUrlMsg): Promise<DownloadUrl> {
 		const document = await this.findOrFail(id);
-		if (document.status === 'UPLOADING') {
+		if (document.status === DocumentStatus.UPLOADING) {
 			throw new NotFoundException('File chưa được tải lên');
 		}
 		return this.storage.createDownloadUrl(document.object_key, {
@@ -266,7 +277,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 	async cleanupStaleUploads() {
 		const stale = await this.prisma.documents.findMany({
 			where: {
-				status: 'UPLOADING',
+				status: DocumentStatus.UPLOADING,
 				created_at: { lt: new Date(Date.now() - this.pendingTtlMs) },
 			},
 			take: 100,
@@ -285,7 +296,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 	async stats(): Promise<AiStats> {
 		const [documents, readyDocuments, conversations, chunks] = await Promise.all([
 			this.prisma.documents.count(),
-			this.prisma.documents.count({ where: { status: 'READY' } }),
+			this.prisma.documents.count({ where: { status: DocumentStatus.READY } }),
 			this.prisma.conversations.count(),
 			this.store.countChunks(),
 		]);
