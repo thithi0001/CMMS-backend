@@ -1,37 +1,45 @@
 # Job tái xếp hạng priority ticket
 
-Tài liệu này đề xuất khung triển khai job nâng mức ưu tiên ticket chưa được xác nhận, đồng thời làm checklist tham khảo cho các tác vụ chạy nền định kỳ khác.
+Tài liệu này mô tả job `reranking-ticket` trong `maintenance-service` và làm checklist tham khảo cho các tác vụ chạy nền định kỳ khác.
 
-> Đây là hướng dẫn triển khai, chưa định nghĩa đầy đủ rule nghiệp vụ. Cần chốt các quyết định trong mục **Các quyết định cần chốt** trước khi viết logic cập nhật.
+Policy được định nghĩa trong `apps/maintenance-service/src/modules/tickets/reranking-ticket.policy.ts`. Job chạy sau khi ứng dụng khởi tạo xong, chạy lần đầu ngay lập tức, sau đó lặp mỗi 6 giờ; thời gian chờ được tính từ `ticket.re_priority_at`.
 
 ## 1. Phương án đề xuất
 
-Tạo một scheduled job bên trong `maintenance-service`, nhưng tách job và policy khỏi `TicketsService`.
+Job được đăng ký như provider riêng trong `TicketsModule`, tách khỏi `TicketsService`.
 
-- Job chịu trách nhiệm chạy theo lịch, gọi logic xử lý, ghi log kết quả và xử lý lỗi.
+- Job chịu trách nhiệm chạy ngay khi khởi tạo và theo chu kỳ 6 giờ, gọi logic cập nhật, ghi log kết quả và xử lý lỗi.
 - Policy chịu trách nhiệm xác định ticket nào đủ điều kiện và mức ưu tiên kế tiếp.
 - Tầng truy cập dữ liệu thực hiện cập nhật có điều kiện, an toàn khi job chạy lặp hoặc đua với thao tác xác nhận ticket.
-- Chưa cần tách thành một service/container triển khai độc lập. Nếu `maintenance-service` được chạy nhiều replica, cần bổ sung cơ chế điều phối để tránh nhiều replica cùng xử lý một lượt.
+- Job hiện dùng timer theo vòng đời module để không thêm dependency scheduler. Nếu chuyển sang `@nestjs/schedule`, cần thêm dependency và khởi tạo `ScheduleModule` tại root module.
+- Chưa cần tách thành một service/container triển khai độc lập. Nếu `maintenance-service` được chạy nhiều replica, cần đánh giá cơ chế điều phối; các cập nhật hiện tại có điều kiện theo priority, trạng thái và `re_priority_at`.
 
 Trong repository hiện tại, `priority` đã được dùng để sắp xếp danh sách ticket trong `TicketsService.findAll`. Vì vậy, khi cập nhật giá trị được dùng làm priority, thứ tự truy vấn hiện tại sẽ phản ánh giá trị mới mà không cần thêm một tác vụ sắp xếp riêng.
+
+### Rule hiện tại
+
+| Priority hiện tại | Điều kiện | Priority kế tiếp |
+|---|---|---|
+| `low` | Chưa confirm từ `re_priority_at` ít nhất 72 giờ; hoặc đã confirm, chưa resolve và đã 48 giờ | `medium` |
+| `medium` | Chưa confirm từ `re_priority_at` ít nhất 48 giờ; hoặc đã confirm, chưa resolve và đã 24 giờ | `high` |
+
+Khi chuyển mức, job đặt `re_priority_at` thành thời điểm chạy hiện tại. Vì vậy, một ticket chỉ chuyển tối đa một mức trong một lượt chạy.
 
 ## 2. Các quyết định cần chốt
 
 Trước khi triển khai rule, xác định rõ:
 
 1. **Mốc thời gian của từng rule**
-   - Ngưỡng tính từ `created_at`; hay
-   - Khoảng thời gian tính từ lúc ticket bước vào priority hiện tại.
-   
-   Nếu tính thời gian ở từng mức, cần lưu thời điểm đổi mức, ví dụ `priority_changed_at`. Nếu chỉ tính từ lúc tạo ticket thì có thể dùng `created_at`, nhưng cần mô tả ngưỡng tổng thể rõ ràng để tránh ticket bị nâng nhiều mức ngoài dự kiến.
+   - Rule hiện tại tính từ `re_priority_at`, và job cập nhật mốc này mỗi khi priority thay đổi.
+   - Khi thêm rule, giữ nhất quán mốc tính thời gian hoặc ghi rõ ngoại lệ trong policy.
 
 2. **Priority đầu vào và priority hiệu dụng**
    - `priority` hiện được nhận từ lúc tạo/cập nhật ticket.
    - Quyết định có cho phép job ghi đè trường này không. Nếu cần giữ lại mức ban đầu do người dùng chọn, cân nhắc tách `reported_priority` và `effective_priority` (hoặc tên phù hợp với domain).
 
 3. **Điều kiện ticket còn đủ tiêu chuẩn**
-   - Ví dụ hiện tại: `is_confirmed = false`.
-   - Xác nhận thêm các trạng thái khác cần loại trừ, như đã xóa, đã đóng hoặc đã được gắn vào quy trình xử lý.
+   - Rule hiện tại áp dụng khi chưa confirm; hoặc đã confirm nhưng chưa resolve.
+   - Khi thêm rule, xác định các trạng thái khác cần loại trừ, như đã xóa, đã đóng hoặc đã được gắn vào quy trình xử lý.
 
 4. **Tần suất chạy và độ trễ chấp nhận được**
    - Job định kỳ chỉ đảm bảo ticket được nâng ở lần chạy đầu tiên sau khi đạt ngưỡng.
@@ -49,14 +57,12 @@ Trước khi triển khai rule, xác định rõ:
 |---|---|
 | `package.json` | Thêm `@nestjs/schedule` nếu chọn Nest scheduler. |
 | `package-lock.json` | Cập nhật lockfile sau khi thêm dependency. |
-| `apps/maintenance-service/src/app.module.ts` | Khởi tạo `ScheduleModule` đúng một lần ở root module của maintenance service. |
-| `apps/maintenance-service/src/modules/tickets/tickets.module.ts` | Đăng ký provider cho job và các provider policy/service cần thiết. |
-| `apps/maintenance-service/src/modules/tickets/jobs/ticket-priority-reranking.job.ts` | Khai báo lịch chạy; gọi service xử lý; ghi log kết quả và để lỗi được quan sát rõ ràng. |
-| `apps/maintenance-service/src/modules/tickets/ticket-priority-reranking.service.ts` | Điều phối việc tìm và cập nhật ticket đủ điều kiện; xử lý theo batch nếu cần. |
-| `apps/maintenance-service/src/modules/tickets/ticket-priority-reranking.policy.ts` | Tập trung rule chuyển mức ưu tiên để dễ mở rộng và kiểm thử độc lập. |
-| `apps/maintenance-service/src/modules/tickets/tickets.service.spec.ts` hoặc test tương ứng | Kiểm thử điều kiện đủ/không đủ, biên thời gian, chuyển mức, chạy lặp và trường hợp race với confirm. |
+| `apps/maintenance-service/src/modules/tickets/tickets.module.ts` | Đăng ký provider job. |
+| `apps/maintenance-service/src/modules/tickets/reranking-ticket.job.ts` | Chạy ngay sau bootstrap và mỗi 6 giờ; tránh overlap trong cùng instance; ghi log và dừng timer khi module bị destroy. |
+| `apps/maintenance-service/src/modules/tickets/reranking-ticket.policy.ts` | Định nghĩa các mức chuyển và điều kiện truy vấn đủ hạn; mở rộng rule tại đây. |
+| Test tương ứng (nếu được yêu cầu) | Bao phủ điều kiện, biên thời gian, chạy lặp và race với confirm. |
 
-Đây là tên file gợi ý; có thể điều chỉnh để phù hợp quy ước module trong repository.
+Tên file trong bảng phản ánh triển khai hiện tại. Không tạo file test trong lần triển khai này.
 
 ### Chỉ thêm nếu thiết kế yêu cầu
 
@@ -91,9 +97,9 @@ Trước khi triển khai rule, xác định rõ:
    - Xử lý theo batch nếu số lượng ticket có thể lớn.
 
 5. **Thêm scheduler**
-   - Khởi tạo scheduler ở root module; đăng ký job trong feature module ticket.
-   - Gọi lần chạy logic có thể kiểm thử độc lập với lịch.
-   - Tránh để một lượt chạy chồng lấn với chính nó nếu xử lý kéo dài hơn chu kỳ.
+   - Đăng ký provider job trong feature module ticket.
+   - Gọi lần chạy sau bootstrap, sau đó theo chu kỳ; tránh để một lượt chạy chồng lấn với chính nó.
+   - Nếu chuyển sang `@nestjs/schedule`, khởi tạo scheduler ở root module và đăng ký job trong feature module.
 
 6. **Xử lý nhiều replica và lỗi**
    - Nếu chỉ một process chạy job, ghi rõ giả định vận hành và theo dõi khi triển khai.
