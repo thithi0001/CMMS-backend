@@ -93,14 +93,14 @@ export class AssigneesService {
 
     async delete({ id, actor }: DeleteAssigneeMsg): Promise<AssigneeView> {
         const result = await this.prisma.$transaction(async tx => {
-            const assignee = await this.findById(id);
+            const assignee = await tx.assignees.findUnique({ where: { id }});
+            if (!assignee) throw new NotFoundException('Assignee not found');
             await tx.$queryRaw`
                 SELECT id FROM tasks
-                WHERE id = ${assignee.taskId}
+                WHERE id = ${assignee.task_id}
                 FOR UPDATE
             `;
-            
-            const task = await this.tasks.findById(assignee.taskId);
+            const task = await this.tasks.findById(assignee.task_id);
             if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
                 throw new ForbiddenException('Forbid to delete this assignee');
             if (actor.employeeId !== task.creatorId)
@@ -109,7 +109,9 @@ export class AssigneesService {
             await tx.assignees.delete({ where: { id }});
             return { assignee };
         });
-        this.events.deleted(result.assignee, actor.sub);
-        return result.assignee;
+        
+        const view = toAssigneeView(result.assignee);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 }
