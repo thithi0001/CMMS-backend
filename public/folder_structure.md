@@ -57,7 +57,7 @@ Mọi service đều **có thể** phát và nhận sự kiện của riêng nó
 | inventory | `inventory.item_created`, `inventory.stock_changed`, `inventory.low_stock` | `maintenance.ticket_completed` (trừ vật tư đã dùng) |
 | notification | `notification.sent`, `notification.failed` | `maintenance.ticket_created`, `maintenance.ticket_assigned`, `device.broken`, `inventory.low_stock`, `user.registered` |
 | report | `report.generated` | không (không có DB để lưu, lấy số liệu bằng `cmd.*.stats`) |
-| ai-assistant | `ai.document_uploaded`, `ai.document_ready`, `ai.document_failed`, `ai.question_asked` | `user.deactivated` (tùy chọn: dọn tài liệu) |
+| ai-assistant | `ai.document_uploaded`, `ai.document_ready`, `ai.document_failed`, `ai.question_asked` | chưa nhận sự kiện ở giai đoạn đầu |
 | audit | **không phát** (tránh vòng lặp vì nó nhận tất cả) | `evt.#` (toàn bộ sự kiện) |
 
 ---
@@ -159,6 +159,7 @@ backend/
 │   │   ├── prisma/ + prisma.config.ts        # migration đầu tiên có CREATE EXTENSION vector
 │   │   └── src/
 │   │       ├── prisma/
+│   │       ├── bus/                          # gọi cmd.* chỉ-đọc sang device/maintenance
 │   │       ├── messaging/
 │   │       │   └── ai-events.publisher.ts
 │   │       ├── gemini/                       # GeminiService: embed(), generate()
@@ -175,7 +176,7 @@ backend/
 │           └── modules/audit-logs/           # lưu và truy vấn nhật ký
 │
 ├── libs/
-│   └── shared/
+│   ├── shared/
 │       └── src/
 │           ├── index.ts                      # barrel export (import từ '@app/shared')
 │           ├── constants/
@@ -191,10 +192,18 @@ backend/
 │           │   ├── notification/
 │           │   ├── report/
 │           │   ├── ai-assistant/
+│           │   ├── storage/                  # contract URL upload/download dùng chung
 │           │   └── audit/
 │           ├── types/                        # role.ts, jwt-payload.ts, pagination.ts
 │           └── exceptions/
 │               └── rpc-error.filter.ts       # lỗi trong service → {statusCode, message}
+│   └── storage/                              # thư viện S3-compatible dùng chung
+│       └── src/
+│           ├── storage.module.ts
+│           ├── storage.service.ts
+│           ├── file-policies.ts
+│           ├── file-signature.ts
+│           └── upload-rejected.exception.ts
 │
 ├── docker/
 │   └── Dockerfile                            # 1 file cho cả 9 app (ARG APP)
@@ -219,9 +228,10 @@ backend/
 | `src/prisma/` | `PrismaModule`/`PrismaService` của riêng service + `generated/` (client do Prisma sinh, gitignore). |
 | `src/messaging/` | **Mọi thứ liên quan RabbitMQ của service**: `*-events.publisher.ts` (phát) và `consumers/` (nhận). Muốn biết service phát/nhận gì chỉ cần mở thư mục này. |
 | `src/modules/<domain>/` | Nghiệp vụ: controller (`@MessagePattern`), service, và dto/entity riêng nếu có. |
-| `src/bus/` | Chỉ có ở service cần **gọi cmd sang service khác** (gateway, report). Là wrapper nhỏ quanh `ClientProxy.send()`. |
+| `src/bus/` | Chỉ có ở service cần **gọi cmd sang service khác** (gateway, report, ai-assistant). Là wrapper nhỏ quanh `ClientProxy.send()`. |
 | `libs/shared/src/contracts/<service>/` | Pattern, payload sự kiện, DTO, kiểu trả về của service đó. Chủ sở hữu viết, service khác chỉ đọc. |
 | `libs/shared/src/messaging/` | Hàm dựng config RMQ và `EventEnvelope`. |
+| `libs/storage/` | Thư viện hạ tầng S3-compatible dùng chung; không chứa nghiệp vụ hay dữ liệu service. |
 | `docker/Dockerfile` | Một Dockerfile build bất kỳ app nào bằng `--build-arg APP=<tên>`. |
 
 ### Shared: nên và không nên
@@ -231,6 +241,7 @@ backend/
 | Tên queue, pattern (`cmd.*`, `evt.*`) | Business logic (`*Service` của domain) |
 | Interface payload sự kiện, DTO đi qua ranh giới service | Prisma schema, `PrismaService`, query |
 | `EventEnvelope`, `busClientOptions/ServerOptions` | Secret, URL, giá trị cấu hình |
+| Contract upload/download dùng chung | S3 SDK, policy file và thao tác bucket (đặt trong `libs/storage`) |
 | `Role`, `JwtPayload`, `Paginated<T>` | Code chỉ một app dùng (ví dụ guard/decorator HTTP chỉ gateway dùng) |
 | `RpcErrorFilter` | Module Nest "cho tiện" inject service domain |
 
@@ -273,12 +284,12 @@ Hai trường `eventId`/`correlationId` gần như không tốn gì nhưng giúp
 
 ### Quy tắc
 
-1. `cmd.*` chỉ gọi tới **service sở hữu** (tiền tố = tên service). Chủ yếu gateway và report gọi `cmd.*`. Service nghiệp vụ nói chuyện với nhau bằng `evt.*`, tránh chuỗi gọi đồng bộ.
+1. `cmd.*` chỉ gọi tới **service sở hữu** (tiền tố = tên service). Gateway và report gọi `cmd.*`; `ai-assistant-service` được gọi `cmd.*` chỉ-đọc sang device/maintenance để lấy ngữ cảnh. Service nghiệp vụ còn lại nói chuyện bằng `evt.*`, tránh chuỗi gọi đồng bộ.
 2. Service nào muốn góp số liệu cho báo cáo thì expose `cmd.<service>.stats`. `report-service` gọi các `stats` này rồi ghép lại.
 3. Sự kiện đặt tên ở thì quá khứ, payload có **đủ dữ liệu consumer cần** (không chỉ mỗi id), **không chứa mật khẩu/secret**.
 4. Mỗi service chỉ bind routing key mà nó thực sự xử lý.
 5. Audit không phát sự kiện (tránh vòng lặp vô hạn).
-6. Không gửi file qua RabbitMQ, trừ ai-assistant (base64, giới hạn ≤ 10 MB).
+6. Không gửi file qua RabbitMQ. Client upload/tải trực tiếp qua URL có chữ ký của bucket; Gateway chỉ chuyển metadata và lệnh xác nhận.
 7. Sự kiện phát lúc consumer đang tắt vẫn được giữ lại **nếu queue của consumer đã từng được tạo** (đã chạy ít nhất một lần). Chưa từng chạy thì sự kiện bị bỏ.
 8. Service tắt thì `cmd.*` tới nó sẽ timeout (Gateway trả 504).
 9. Mặc định `noAck: true` (đơn giản, message bị xóa ngay khi giao). Nếu cần không mất sự kiện khi consumer crash giữa chừng, chuyển consumer sự kiện sang `noAck: false` + ack thủ công sau.
@@ -300,10 +311,10 @@ Hai trường `eventId`/`correlationId` gần như không tốn gì nhưng giúp
 - Bật extension: migration đầu tiên của service này tạo bằng `--create-only` rồi thêm dòng `CREATE EXTENSION IF NOT EXISTS vector;` ở đầu file SQL.
 - Prisma chưa hỗ trợ kiểu vector đầy đủ: khai báo cột bằng `Unsupported("vector(768)")`, ghi/tìm bằng `$executeRaw` / `$queryRaw` (toán tử `<=>` cosine distance).
 - Số chiều embedding đặt cố định (khuyến nghị 768) và lấy từ biến môi trường để khớp với model.
-- Hai bảng đủ dùng: `documents` (ownerId, tên file, trạng thái `PROCESSING|READY|FAILED`) và `document_chunks` (documentId, nội dung, embedding).
-- Luồng: Gateway nhận file (multipart, memory, ≤ 10 MB, chỉ pdf/docx) → gửi base64 qua `cmd.ai.upload_document` → service lưu bản ghi `PROCESSING` và trả ngay → xử lý nền (parse, chunk, embed bằng Gemini embedding) → cập nhật `READY` và phát `evt.ai.document_ready`.
-- Hỏi đáp: `cmd.ai.ask` → embed câu hỏi → tìm chunk gần nhất **chỉ trong tài liệu của chính người hỏi** → đưa vào prompt cho Gemini Flash → trả lời kèm nguồn.
-- Tên model đặt trong env, kiểm tra tên mới nhất trên docs của Google AI. Gói thư viện dự kiến: `@google/genai`, `pdf-parse`, `mammoth`; gateway thêm `@types/multer` (dev).
+- Bốn bảng: `documents`, `document_chunks`, `conversations`, `messages`; kho tài liệu dùng chung, có thể lọc theo metadata thiết bị/hãng.
+- Luồng upload: xin URL có chữ ký → client PUT trực tiếp lên bucket → xác nhận; service kiểm tra file, xử lý nền (parse, chunk, embed bằng Gemini) và phát sự kiện trạng thái. Tài liệu tối đa 20 MB theo `STORAGE_POLICIES['ai-document']`.
+- Hỏi đáp: `cmd.ai.ask` → lấy ngữ cảnh chỉ-đọc từ device/maintenance → embed truy vấn → tìm chunk gần nhất → Gemini tổng hợp câu trả lời kèm nguồn.
+- Tên model đặt trong env; xác nhận tên model và định dạng embedding với docs của Google AI trước khi nạp dữ liệu thật. Gói service cần: `@google/genai`, `pdf-parse@^2`, `mammoth`.
 
 ---
 
@@ -335,6 +346,14 @@ RABBITMQ_URL=amqps://<user>:<password>@<host>.rmq.cloudamqp.com/<vhost>
 # Dùng chung giữa user-service (ký) và api-gateway (xác minh). Sinh bằng:
 # node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 JWT_SECRET=change-me
+# S3-compatible private bucket (dùng cho các service upload file)
+S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_BUCKET=cmms-bucket
+S3_ACCESS_KEY_ID=<access key>
+S3_SECRET_ACCESS_KEY=<secret key>
+UPLOAD_URL_TTL_SECONDS=600
+DOWNLOAD_URL_TTL_SECONDS=600
 ```
 
 Mẫu `apps/<db-service>/.env.example`:
@@ -344,7 +363,7 @@ Mẫu `apps/<db-service>/.env.example`:
 DATABASE_URL=postgresql://<user>:<pass>@<host>-pooler.<region>.aws.neon.tech/<db_name>?sslmode=require
 ```
 
-Biến riêng: `api-gateway` (`PORT`, `CORS_ORIGIN`, `RPC_TIMEOUT_MS`), `user-service` (`JWT_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`), `ai-assistant-service` (`GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `MAX_UPLOAD_MB`).
+Biến riêng: `api-gateway` (`PORT`, `CORS_ORIGIN`, `RPC_TIMEOUT_MS`, `AI_RPC_TIMEOUT_MS`), `user-service` (`JWT_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`), `ai-assistant-service` (`DATABASE_URL`, `DIRECT_URL`, `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_FAST_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `CHUNK_SIZE_CHARS`, `CHUNK_OVERLAP_CHARS`, `RETRIEVAL_TOP_K`, `MIN_SIMILARITY`, `CONTEXT_RPC_TIMEOUT_MS`, `CONTEXT_HISTORY_LIMIT`, `CHAT_HISTORY_MESSAGES`, `CLEANUP_INTERVAL_MINUTES`, `PENDING_TTL_MINUTES`).
 
 Lưu ý: vì `JWT_SECRET` nằm ở `.env` gốc nên mọi container đều nhận được nó. Với dự án này chấp nhận được; nếu muốn chặt hơn thì chép vào `.env` của hai app cần dùng (phải giống hệt nhau).
 
@@ -697,7 +716,8 @@ export * from './types/pagination';
 // export * from './contracts/inventory';
 // export * from './contracts/notification';
 // export * from './contracts/report';
-// export * from './contracts/ai-assistant';
+export * from './contracts/ai-assistant';
+export * from './contracts/storage';
 // export * from './contracts/audit';
 ```
 
