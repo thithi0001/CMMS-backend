@@ -64,22 +64,30 @@ export class DisposeProposalsService {
     }
 
     async create({ dto, actor }: CreateDisposeProposalMsg): Promise<DisposeProposalView> {
-        const task = await this.tasks.findById(dto.taskId);
-        if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        if (task.stage !== TaskStage.IN_PROGRESS)
-            throw new ForbiddenException('Forbid to create dispose proposal');
-        if (!task.deviceId)
-            throw new ConflictException('Device is required');
-
-        const proposal = await this.prisma.dispose_proposals.create({
-            data: {
-                creator_id: actor.employeeId,
-                task_id: task.id,
-                device_id: task.deviceId,
-                content: dto.content,
-            },
+        const proposal = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${dto.taskId}
+                FOR UPDATE
+            `;
+            const task = await this.tasks.findById(dto.taskId);
+            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (task.stage !== TaskStage.IN_PROGRESS && task.stage !== TaskStage.DONE)
+                throw new ConflictException('Can only create Proposal when task is IN PROGRESS or DONE');
+            if (!task.deviceId)
+                throw new ConflictException('Device is required');
+            
+            return tx.dispose_proposals.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    task_id: task.id,
+                    device_id: task.deviceId,
+                    content: dto.content,
+                },
+            });
         });
+
         const view = toDisposeProposalView(proposal);
         this.events.created(view, actor.sub);
         return view;
@@ -92,7 +100,6 @@ export class DisposeProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
@@ -131,12 +138,12 @@ export class DisposeProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
-            const proposal = await this.findById(id);
+            const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
-            const task = await this.tasks.findById(proposal.taskId);
+            const task = await this.tasks.findById(proposal.task_id);
             if (actor.employeeId !== task.creatorId) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
@@ -157,18 +164,19 @@ export class DisposeProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
-            const proposal = await this.findById(id);
+            const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Forbid to delete this dispose proposal');
-            if (actor.employeeId !== proposal.creatorId)
+            if (actor.employeeId !== proposal.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
             await tx.dispose_proposals.delete({ where: { id }});
             return { proposal };
         });
 
-        this.events.deleted(result.proposal, actor.sub);
-        return result.proposal;
+        const view = toDisposeProposalView(result.proposal);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 }

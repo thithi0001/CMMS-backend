@@ -9,6 +9,7 @@ import {
     UpdateDamageReportMsg,
     DeleteDamageReportMsg,
     ProposalStatus,
+    TaskStage,
 } from '@app/shared';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -75,10 +76,12 @@ export class DamageReportsService {
                 FOR UPDATE
             `;
             const task = await this.tasks.findById(dto.taskId);
-            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
-                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (task.stage !== TaskStage.IN_PROGRESS)
+                throw new ConflictException('Can only create Damage report when task is IN PROGRESS');
             if (!task.deviceId)
                 throw new ConflictException('Device is required');
+            if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
+                throw new UnauthorizedException('Unauthorized to perform this action');
     
             return tx.damage_reports.create({
                 data: {

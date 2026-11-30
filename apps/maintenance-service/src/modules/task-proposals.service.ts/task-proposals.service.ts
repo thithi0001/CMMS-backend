@@ -69,7 +69,6 @@ export class TaskProposalsService {
                 WHERE id = ${dto.taskId}
                 FOR UPDATE
             `;
-
             const task = await this.tasks.findById(dto.taskId);
             if (task.stage !== TaskStage.TODO)
                 throw new ForbiddenException('Forbid to create task proposal');
@@ -78,7 +77,6 @@ export class TaskProposalsService {
                 || (await this.tasks.isRelatedToTask(task.id, actor.employeeId));
             if (!allowed) throw new UnauthorizedException('Unauthorized to perform this action');
             
-    
             return tx.task_proposals.create({
                 data: {
                     creator_id: actor.employeeId,
@@ -100,7 +98,6 @@ export class TaskProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const proposal = await tx.task_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
@@ -139,12 +136,12 @@ export class TaskProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
-            const proposal = await this.findById(id);
+            const proposal = await tx.task_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
-            const task = await this.tasks.findById(proposal.taskId);
+            const task = await this.tasks.findById(proposal.task_id);
             if (actor.employeeId !== task.creatorId) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
     
@@ -165,18 +162,19 @@ export class TaskProposalsService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
-            const proposal = await this.findById(id);
+            const proposal = await tx.task_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Forbid to delete this task proposal');
-            if (actor.employeeId !== proposal.creatorId)
+            if (actor.employeeId !== proposal.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
             await tx.task_proposals.delete({ where: { id }});
             return { proposal };
         });
 
-        this.events.deleted(result.proposal, actor.sub);
-        return result.proposal;
+        const view = toTaskProposalView(result.proposal);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 }

@@ -21,14 +21,9 @@ export class TicketsService {
         private readonly events: TicketEventsPublisher,
     ) {}
 
-    findTicketById(id: number) {
-        return this.prisma.tickets.findUnique({ where: { id }});
-    }
-
     async findById(id: number): Promise<TicketView> {
-        const ticket = await this.findTicketById(id);
-        if (!ticket)
-            throw new NotFoundException('Ticket not found');
+        const ticket = await this.prisma.tickets.findUnique({ where: { id }});
+        if (!ticket) throw new NotFoundException('Ticket not found');
         return toTicketView(ticket);
     }
 
