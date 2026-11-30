@@ -1,9 +1,9 @@
 import { JwtPayload } from '../../types/jwt-payload';
 import {
-  AskDto,
-  DiagnoseDto,
-  ListConversationsQueryDto,
-  RequestDocumentUploadDto,
+	AskDto,
+	DiagnoseDto,
+	ListConversationsQueryDto,
+	RequestDocumentUploadDto,
 } from './ai.dto';
 
 export interface RequestDocumentUploadMsg { dto: RequestDocumentUploadDto; actor: JwtPayload }

@@ -27,14 +27,10 @@ export class QueryPlannerService {
         const input = [
             ctx.ticket && `<mo_ta_su_co>\n${describeTicket(ctx.ticket)}\n</mo_ta_su_co>`,
             ctx.device && `<thiet_bi>\n${describeDevice(ctx.device)}\n</thiet_bi>`,
-            ctx.history.length &&
-            `<lich_su_sua_chua>\n${describeHistory(ctx.history)}\n</lich_su_sua_chua>`,
-            chat.length &&
-            `<hoi_thoai_truoc>\n${chat.map((item) => `${item.role}: ${esc(clip(item.content, 300))}`).join('\n')}\n</hoi_thoai_truoc>`,
+            ctx.history.length && `<lich_su_sua_chua>\n${describeHistory(ctx.history)}\n</lich_su_sua_chua>`,
+            chat.length && `<hoi_thoai_truoc>\n${chat.map((item) => `${item.role}: ${esc(clip(item.content, 300))}`).join('\n')}\n</hoi_thoai_truoc>`,
             `<cau_hoi>\n${esc(question)}\n</cau_hoi>`,
-        ]
-            .filter(Boolean)
-            .join('\n\n');
+        ].filter(Boolean).join('\n\n');
 
         try {
             const text = await this.gemini.generate({
