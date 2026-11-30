@@ -120,7 +120,10 @@ export class TicketsService {
                 throw new ForbiddenException('Forbid to update this ticket');
 
             const patch: Prisma.ticketsUpdateInput = {
-                priority: data.priority,
+                ...(data.priority && {
+                    priority: data.priority,
+                    re_priority_at: new Date(),
+                }),
                 description: data.description,
                 img_url: data.imgUrl,
             };
