@@ -21,12 +21,9 @@ export class TasksService {
         private readonly events: TaskEventsPublisher,
     ) {}
 
-    findTaskById(id: number) {
-        return this.prisma.tasks.findUnique({ 
-            where: { id },
-            include: { task_device: { select: { device_id: true }}},
-        });
-    }
+    private readonly taskInclude = {
+        task_device: { select: { device_id: true }},
+    } satisfies Prisma.tasksInclude;
 
     async create({ dto, actor }: CreateTaskMsg): Promise<TaskView> {
         const start = myParseDate(dto.scheduledStartAt, 'scheduledStartAt');
@@ -43,7 +40,7 @@ export class TasksService {
                 scheduled_start_at: start,
                 scheduled_end_at: end,
             },
-            include: { task_device: { select: { device_id: true }}},
+            include: this.taskInclude,
         });
         const view = toTaskView(task);
         this.events.created(view, actor.sub);
@@ -51,15 +48,14 @@ export class TasksService {
     }
     
     async findById(id: number): Promise<TaskView> {
-        const task = await this.findTaskById(id);
-        if (!task)
-            throw new NotFoundException('Task not found');
+        const task = await this.prisma.tasks.findUnique({ 
+            where: { id },
+            include: this.taskInclude,
+        });
+        if (!task) throw new NotFoundException('Task not found');
         return toTaskView(task);
     }
 
-    // maintenance+device+user
-    // nếu không phải ADMIN giới hạn lại trước bằng findByUserId(@CurrentUser)
-    // ADMIN thì cho tìm toàn bộ
     async findAll({ q, actor}: FindTaskMsg ): Promise<Paginated<TaskView>> {
         const { page = 1, limit = 20, me = true } = q;
         const dateFilter = {
@@ -71,8 +67,9 @@ export class TasksService {
         const where: Prisma.tasksWhereInput = {
             ...(userId && {
                 OR: [
-                    { creator_id: userId },
-                    { assignees: { some: { assignee_id: userId }}},
+                    { creator_id: userId }, // MANAGER
+                    { assignees: { some: { assignee_id: userId }}}, // TECHNICIAN 
+                    { task_ticket: { tickets: { creator_id: userId }}}, // EMPLOYEE 
                 ],
             }),
             ...(q.search && { title: { contains: q.search, mode: 'insensitive' }}),
@@ -87,8 +84,13 @@ export class TasksService {
                 where,
                 skip: (page - 1) * limit,
                 take: limit,
-                orderBy: { scheduled_start_at: 'desc' },
-                include: { task_device: { select: { device_id: true }}},
+                orderBy: [
+                    { scheduled_start_at: 'asc' },
+                    { created_at: 'asc' },
+                    { id: 'asc' },
+                ],
+                // orderBy: { scheduled_start_at: 'asc' },
+                include: this.taskInclude,
             }),
         ]);
 
@@ -124,72 +126,89 @@ export class TasksService {
             || employeeId === task.task_ticket?.tickets.creator_id;
     }
 
-    updateTask(id: number, data: Prisma.tasksUpdateInput) {
-        return this.prisma.tasks.update({
-            where: { id }, data,
-            include: { task_device: { select: { device_id: true }}},
-        });
-    }
-
     async update({ id, data, actor }: UpdateTaskMsg): Promise<TaskView> {
-        const task = await this.findById(id);
-        
-        if (actor.roleCode !== Role.ADMIN)
-            if (actor.employeeId !== task.creatorId)
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            
+            const task = await tx.tasks.findUnique({
+                where: { id }, include: this.taskInclude,
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-        const start = myParseDate(
-            data.scheduledStartAt === undefined ? task.scheduledStartAt : data.scheduledStartAt,
-            'scheduledStartAt',
-        );
-        const end = myParseDate(
-            data.scheduledEndAt === undefined ? task.scheduledEndAt : data.scheduledEndAt,
-            'scheduledEndAt',
-        );
-        if (start && end && start.getTime() >= end.getTime())
-            throw new ConflictException('End must be later than Start');
-        
-        const patch: Prisma.tasksUpdateInput = {
-            title: data.title,
-            tag: data.tag,
-            content: data.content,
-            scheduled_start_at: data.scheduledStartAt === undefined ? undefined : start,
-            scheduled_end_at: data.scheduledEndAt === undefined ? undefined : end,
-        };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return task;
-        
-        const updated = await this.updateTask(id, patch);
-        const view = toTaskView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+            const start = !data.scheduledStartAt ? task.scheduled_start_at 
+                : myParseDate(data.scheduledStartAt, 'scheduled start at');
+            const end = !data.scheduledEndAt ? task.scheduled_end_at 
+                : myParseDate(data.scheduledEndAt, 'scheduled end at');
+            if (start && end && start.getTime() >= end.getTime())
+                throw new ConflictException('End must be later than Start');
+
+            const patch: Prisma.tasksUpdateInput = {
+                title: data.title,
+                tag: data.tag,
+                content: data.content,
+                scheduled_start_at: data.scheduledStartAt === undefined ? undefined : start,
+                scheduled_end_at: data.scheduledEndAt === undefined ? undefined : end,
+            };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { task, changedFields };
+            
+            const updated = await this.prisma.tasks.update({
+                where: { id }, data: patch,
+                include: this.taskInclude,
+            });
+
+            return { task: updated, changedFields };
+        });
+
+        const view = toTaskView(result.task);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
         return view;
     }
     
     async delete({ id, actor }: DeleteTaskMsg): Promise<TaskView> {
-        const task = await this.findById(id);
-        if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
-            throw new ForbiddenException('Forbid to delete this task');
-        if (actor.employeeId !== task.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            
+            const task = await tx.tasks.findUnique({
+                where: { id }, include: this.taskInclude,
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED) 
+                throw new ForbiddenException(`Forbid to delete a ${task.stage} task`);
+            if (actor.employeeId !== task.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+                
+            // bỏ qua việc các đề xuất điều chỉnh có được duyệt hay không
+            await tx.task_proposals.deleteMany({ where: { task_id: id }});
+            // bỏ qua việc phân công trước đó 
+            await tx.assignees.deleteMany({ where: { task_id: id }});
+            // bỏ liên kết với ticket 
+            await tx.task_ticket.deleteMany({ where: { id }});
+            // bỏ liên kết với device
+            await tx.task_device.deleteMany({ where: { id }});
+            // deleteMany để không cần phải kiểm tra tồn tại 
+            
+            await tx.tasks.delete({ where: { id }});
+            return { task };
+        });
 
-        await this.prisma.$transaction([
-            // xóa quan hệ với ticket
-            this.prisma.task_ticket.deleteMany({ where: { id }}),
-            // xóa quan hệ với device
-            this.prisma.task_device.deleteMany({ where: { id }}),
-            // xóa task_proposal
-            this.prisma.task_proposals.deleteMany({ where: { task_id: id }}),
-            // xóa assignee
-            this.prisma.assignees.deleteMany({ where: { task_id: id }}),
-            // xóa task
-            this.prisma.tasks.delete({ where: { id }}),
-            // damage_report, dispose_proposal, acceptance_report chỉ được tạo khi task đã bắt đầu
-            // task đang trong tiến trình không được xóa
-        ]);
-        this.events.deleted(task, actor.sub);
-        return task;
+        const view = toTaskView(result.task);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 
     private async changeStage(
@@ -215,7 +234,7 @@ export class TasksService {
 
             return tx.tasks.findUniqueOrThrow({ 
                 where: { id },
-                include: { task_device: { select: { device_id: true }}},
+                include: this.taskInclude,
             });
         });
         const view = toTaskView(updated);
