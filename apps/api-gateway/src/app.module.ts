@@ -15,7 +15,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
     imports: [
         ConfigModule.forRoot({
             isGlobal: true,
-            envFilePath: ['app/api-gateway/.env', '.env'],
+            envFilePath: ['apps/api-gateway/.env', '.env'],
         }),
         JwtModule.registerAsync({
             global: true,
