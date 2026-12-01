@@ -3,6 +3,8 @@ import {
     ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
+    AttachToTaskDto,
+    AttachToTaskMsg,
     CancelTaskMsg, ChangeTaskStageDto, ChangeTaskStageMsg, CreateTaskMsg,
     DeleteTaskMsg, FindTaskMsg, JwtPayload,
     Paginated, TaskActionMsg, TaskView, UpdateTaskMsg,
@@ -134,11 +136,11 @@ export class TasksController {
     @Post(':id/attach/tickets')
     attachTicket(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: ,
+        @Body() dto: AttachToTaskDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<, >(
-            TASK_CMD., {
+        return this.bus.send<TaskView, AttachToTaskMsg>(
+            TASK_CMD.ATTACH_TICKET, {
                 id, data: dto, actor,
             }
         );
@@ -148,11 +150,11 @@ export class TasksController {
     @Post(':id/attach/devices')
     attachDevice(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: ,
+        @Body() dto: AttachToTaskDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<, >(
-            TASK_CMD., {
+        return this.bus.send<TaskView, AttachToTaskMsg>(
+            TASK_CMD.ATTACH_DEVICE, {
                 id, data: dto, actor,
             }
         );
