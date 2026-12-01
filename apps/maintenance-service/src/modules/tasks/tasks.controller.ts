@@ -6,12 +6,17 @@ import type {
     ChangeTaskStageMsg,
     CancelTaskMsg, TaskActionMsg,
     FindTaskMsg,
+    AttachToTaskMsg,
 } from '@app/shared';
 import { TasksService } from "./tasks.service";
+import { TaskActionsService } from "./task-actions.service";
 
 @Controller()
 export class TasksController {
-    constructor(private readonly tasks: TasksService) {}
+    constructor(
+        private readonly tasks: TasksService,
+        private readonly taskActions: TaskActionsService,
+    ) {}
 
     @MessagePattern(TASK_CMD.CREATE)
     create(@Payload() msg: CreateTaskMsg) {
@@ -63,15 +68,15 @@ export class TasksController {
         return this.tasks.evaluate(msg);
     }
 
-    // @MessagePattern(TASK_CMD.ATTACH_TICKET)
-    // attachTicket(@Payload() msg: ) {
-    //     return this.(msg);
-    // }
+    @MessagePattern(TASK_CMD.ATTACH_TICKET)
+    attachTicket(@Payload() msg: AttachToTaskMsg) {
+        return this.taskActions.attachTicket(msg);
+    }
 
-    // @MessagePattern(TASK_CMD.ATTACH_DEVICE)
-    // attachDevice(@Payload() msg: ) {
-    //     return this.(msg);
-    // }
+    @MessagePattern(TASK_CMD.ATTACH_DEVICE)
+    attachDevice(@Payload() msg: AttachToTaskMsg) {
+        return this.taskActions.attachDevice(msg);
+    }
 
     @MessagePattern(TASK_CMD.STATS)
     stats() {

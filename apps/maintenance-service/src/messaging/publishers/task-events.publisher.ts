@@ -69,7 +69,8 @@ export class TaskEventsPublisher implements OnApplicationBootstrap {
         this.publish<TaskAttachmentPayload>(TASK_EVT.TICKET_ATTACHED, {
             taskId: t.id,
             creatorId: t.creatorId,
-            attachmentId: ticketId,
+            ticketId: ticketId,
+            deviceId: t.deviceId,
             type: 'ticket'
         }, actorId);
     }
@@ -78,7 +79,7 @@ export class TaskEventsPublisher implements OnApplicationBootstrap {
         this.publish<TaskAttachmentPayload>(TASK_EVT.DEVICE_ATTACHED, {
             taskId: t.id, 
             creatorId: t.creatorId,
-            attachmentId: deviceId,
+            deviceId: deviceId,
             type: 'device'
         }, actorId);
     }

@@ -22,6 +22,7 @@ export class TasksService {
     ) {}
 
     private readonly taskInclude = {
+        task_ticket: { select: { ticket_id: true }},
         task_device: { select: { device_id: true }},
     } satisfies Prisma.tasksInclude;
 

@@ -130,33 +130,33 @@ export class TasksController {
         );
     }
 
-    // @Roles(Role.ADMIN, Role.MANAGER)
-    // @Post(':id/attach/tickets')
-    // attachTicket(
-    //     @Param('id', ParseIntPipe) id: number,
-    //     @Body() dto: ,
-    //     @CurrentUser() actor: JwtPayload,
-    // ) {
-    //     return this.bus.send<, >(
-    //         TASK_CMD., {
-    //             id, data: dto, actor,
-    //         }
-    //     );
-    // }
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Post(':id/attach/tickets')
+    attachTicket(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<, >(
+            TASK_CMD., {
+                id, data: dto, actor,
+            }
+        );
+    }
 
-    // @Roles(Role.ADMIN, Role.MANAGER)
-    // @Post(':id/attach/devices')
-    // attachDevice(
-    //     @Param('id', ParseIntPipe) id: number,
-    //     @Body() dto: ,
-    //     @CurrentUser() actor: JwtPayload,
-    // ) {
-    //     return this.bus.send<, >(
-    //         TASK_CMD., {
-    //             id, data: dto, actor,
-    //         }
-    //     );
-    // }
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Post(':id/attach/devices')
+    attachDevice(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<, >(
+            TASK_CMD., {
+                id, data: dto, actor,
+            }
+        );
+    }
 
     //   @Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
     //   @Get('stats')

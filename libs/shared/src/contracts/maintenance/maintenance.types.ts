@@ -3,6 +3,7 @@ import { Priority, TaskStage, TaskTag, AcceptanceStatus, ProposalStatus } from "
 export interface TaskView {
     id: number;
     creatorId: number;
+    ticketId?: number;
     deviceId?: number;
     tag: TaskTag;
     stage: TaskStage;
