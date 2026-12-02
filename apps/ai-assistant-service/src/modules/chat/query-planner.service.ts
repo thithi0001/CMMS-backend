@@ -38,7 +38,7 @@ export class QueryPlannerService {
                 system: PLANNER_SYSTEM_PROMPT,
                 contents: input,
                 temperature: 0,
-                maxOutputTokens: 300,
+                maxOutputTokens: 2048,
                 responseSchema: {
                     type: Type.OBJECT,
                     properties: { queries: { type: Type.ARRAY, items: { type: Type.STRING } } },

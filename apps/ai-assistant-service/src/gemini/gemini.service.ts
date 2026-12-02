@@ -1,6 +1,11 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleGenAI, type EmbedContentConfig, type Schema } from '@google/genai';
+import {
+	GoogleGenAI,
+	ThinkingLevel,
+	type EmbedContentConfig,
+	type Schema,
+} from '@google/genai';
 import { formatDocumentV2, formatQueryV2 } from './embedding-format';
 
 export interface GeminiTurn {
@@ -17,19 +22,51 @@ export interface GenerateParams {
 	responseSchema?: Schema;
 }
 
+type GenerateTier = GenerateParams['tier'];
+
+const DEFAULT_CHAT_FALLBACK_MODELS =
+	[
+		'gemini-3.8-flash',
+		'gemini-3.6-flash',
+		'gemini-3.5-flash-lite',
+		'gemini-3.1-flash-lite',
+	].join(',');
+const DEFAULT_FAST_FALLBACK_MODELS =
+	[
+		'gemini-3.1-flash-lite',
+		'gemini-3.6-flash',
+		'gemini-3.8-flash',
+		'gemini-4-hydrogen',
+	].join(',');
+const TRANSIENT_MODEL_COOLDOWN_MS = 60_000;
+
 @Injectable()
 export class GeminiService {
 	private readonly logger = new Logger(GeminiService.name);
 	private readonly ai: GoogleGenAI;
-	private readonly chatModel: string;
-	private readonly fastModel: string;
+	private readonly models: Record<GenerateTier, string[]>;
+	private readonly modelUnavailableUntil = new Map<string, number>();
+	private readonly quotaCooldownMs: number;
 	private readonly embeddingModel: string;
 	readonly dimensions: number;
 
 	constructor(config: ConfigService) {
 		this.ai = new GoogleGenAI({ apiKey: config.getOrThrow<string>('GEMINI_API_KEY') });
-		this.chatModel = config.getOrThrow<string>('GEMINI_CHAT_MODEL');
-		this.fastModel = config.getOrThrow<string>('GEMINI_FAST_MODEL');
+		this.models = {
+			chat: this.createModelChain(
+				config.getOrThrow<string>('GEMINI_CHAT_MODEL'),
+				config.get<string>('GEMINI_CHAT_FALLBACK_MODELS', DEFAULT_CHAT_FALLBACK_MODELS),
+			),
+			fast: this.createModelChain(
+				config.getOrThrow<string>('GEMINI_FAST_MODEL'),
+				config.get<string>('GEMINI_FAST_FALLBACK_MODELS', DEFAULT_FAST_FALLBACK_MODELS),
+			),
+		};
+		const quotaCooldownMs = Number(config.get('GEMINI_QUOTA_COOLDOWN_MS', 86_400_000));
+		this.quotaCooldownMs =
+			Number.isSafeInteger(quotaCooldownMs) && quotaCooldownMs > 0
+				? quotaCooldownMs
+				: 86_400_000;
 		this.embeddingModel = config.getOrThrow<string>('GEMINI_EMBEDDING_MODEL');
 		this.dimensions = Number(config.getOrThrow<string>('EMBEDDING_DIMENSIONS'));
 	}
@@ -84,38 +121,104 @@ export class GeminiService {
 	}
 
 	async generate(params: GenerateParams): Promise<string> {
-		const model = params.tier === 'chat' ? this.chatModel : this.fastModel;
-		const response = await this.withRetry(
-			() =>
-				this.ai.models.generateContent({
-					model,
-					contents: params.contents,
-					config: {
-						systemInstruction: params.system,
-						temperature: params.temperature ?? 0.2,
-						maxOutputTokens: params.maxOutputTokens,
-						...(params.responseSchema
-							? { responseMimeType: 'application/json', responseSchema: params.responseSchema }
-							: {}),
-					},
-				}),
-			`generate(${params.tier})`,
-		);
+		let lastError: unknown;
+		let attemptedModel = false;
 
-		const usage = response.usageMetadata;
-		if (usage) {
-			this.logger.log(
-				`tokens[${params.tier}] prompt=${usage.promptTokenCount} output=${usage.candidatesTokenCount} total=${usage.totalTokenCount}`,
+		for (const model of this.models[params.tier]) {
+			const unavailableUntil = this.modelUnavailableUntil.get(model) ?? 0;
+			if (unavailableUntil > Date.now()) continue;
+			if (unavailableUntil) this.modelUnavailableUntil.delete(model);
+			attemptedModel = true;
+
+			try {
+				const response = await this.withRetry(
+					() =>
+						this.ai.models.generateContent({
+							model,
+							contents: params.contents,
+							config: {
+								systemInstruction: params.system,
+								...(model.includes('flash-lite')
+									? {}
+									: { temperature: params.temperature ?? 0.2 }),
+								maxOutputTokens: params.maxOutputTokens,
+								thinkingConfig: {
+									thinkingLevel: ThinkingLevel.HIGH,
+								},
+								...(params.responseSchema
+									? {
+											responseMimeType: 'application/json',
+											responseSchema: params.responseSchema,
+										}
+									: {}),
+							},
+						}),
+					`generate(${params.tier},${model})`,
+					true,
+				);
+
+				const usage = response.usageMetadata;
+				if (usage) {
+					this.logger.log(
+						`tokens[${params.tier}] model=${model} prompt=${usage.promptTokenCount} output=${usage.candidatesTokenCount} total=${usage.totalTokenCount}`,
+					);
+				}
+				const text = response.text?.trim();
+				if (!text) {
+					throw new ServiceUnavailableException('Mô hình không trả về nội dung');
+				}
+				return text;
+			} catch (error: unknown) {
+				lastError = error;
+				const status = this.getStatus(error);
+				if (![429, 500, 503, 504].includes(status)) {
+					const message = error instanceof Error ? error.message : String(error);
+					this.logger.error(
+						`generate(${params.tier},${model}) thất bại (status=${status}): ${message}`,
+					);
+					throw new ServiceUnavailableException(
+						status === 429
+							? 'Gemini đang quá tải hoặc hết quota, vui lòng thử lại sau'
+							: 'Không gọi được dịch vụ AI',
+					);
+				}
+
+				const quotaExhausted = status === 429 && this.isDailyQuotaExhausted(error);
+				this.modelUnavailableUntil.set(
+					model,
+					Date.now() +
+						(quotaExhausted ? this.quotaCooldownMs : TRANSIENT_MODEL_COOLDOWN_MS),
+				);
+				this.logger.warn(
+					`generate(${params.tier}) chuyển model từ ${model}; ` +
+						`${quotaExhausted ? 'quota ngày đã hết' : `lỗi tạm thời status=${status}`}`,
+				);
+			}
+		}
+
+		if (!attemptedModel) {
+			throw new ServiceUnavailableException(
+				'Tất cả model Gemini dự phòng đang trong thời gian chờ quota hoặc giới hạn tốc độ',
 			);
 		}
-		const text = response.text?.trim();
-		if (!text) {
-			throw new ServiceUnavailableException('Mô hình không trả về nội dung');
-		}
-		return text;
+
+		const status = this.getStatus(lastError);
+		const message = lastError instanceof Error ? lastError.message : String(lastError);
+		this.logger.error(
+			`Tất cả model Gemini cho tier=${params.tier} đều thất bại (status=${status}): ${message}`,
+		);
+		throw new ServiceUnavailableException(
+			status === 429
+				? 'Quota hoặc giới hạn tốc độ Gemini đã hết trên các model dự phòng'
+				: 'Không gọi được dịch vụ AI bằng các model dự phòng',
+		);
 	}
 
-	private async withRetry<T>(operation: () => Promise<T>, label: string): Promise<T> {
+	private async withRetry<T>(
+		operation: () => Promise<T>,
+		label: string,
+		preserveError = false,
+	): Promise<T> {
 		const maxAttempts = 4;
 		for (let attempt = 1; ; attempt++) {
 			try {
@@ -123,9 +226,11 @@ export class GeminiService {
 			} catch (error: unknown) {
 				const status = this.getStatus(error);
 				const retryable = [429, 500, 503, 504].includes(status);
-				if (!retryable || attempt >= maxAttempts) {
+				const quotaExhausted = status === 429 && this.isDailyQuotaExhausted(error);
+				if (!retryable || quotaExhausted || attempt >= maxAttempts) {
 					const message = error instanceof Error ? error.message : String(error);
 					this.logger.error(`${label} thất bại (status=${status}): ${message}`);
+					if (preserveError) throw error;
 					throw new ServiceUnavailableException(
 						status === 429
 							? 'Gemini đang quá tải hoặc hết quota, vui lòng thử lại sau'
@@ -139,10 +244,75 @@ export class GeminiService {
 		}
 	}
 
+	private createModelChain(primary: string, fallbacks: string): string[] {
+		return [
+			...new Set([
+				primary.trim(),
+				...fallbacks
+					.split(',')
+					.map((model) => model.trim())
+					.filter((model) => Boolean(model)),
+			]),
+		];
+	}
+
+	private isDailyQuotaExhausted(error: unknown): boolean {
+		const description = this.getErrorDescription(error).replace(/[\s_-]/g, '');
+		if (
+			description.includes('perminute') ||
+			description.includes('requestsperminute') ||
+			description.includes('retryin') ||
+			description.includes('retryafter')
+		) {
+			return false;
+		}
+		return (
+			description.includes('perday') ||
+			description.includes('dailyquota') ||
+			description.includes('requestsperday') ||
+			(description.includes('exceeded') && description.includes('quota'))
+		);
+	}
+
+	private getErrorDescription(error: unknown): string {
+		if (typeof error !== 'object' || error === null) return String(error);
+		const parts = error instanceof Error ? [error.message] : [];
+		for (const key of [
+			'message',
+			'details',
+			'errorDetails',
+			'error',
+			'response',
+			'body',
+			'data',
+			'headers',
+			'cause',
+		]) {
+			if (!(key in error)) continue;
+			const value = Reflect.get(error, key);
+			if (typeof value === 'string') {
+				parts.push(value);
+			} else {
+				try {
+					parts.push(JSON.stringify(value) ?? String(value));
+				} catch {
+					parts.push(String(value));
+				}
+			}
+		}
+		return parts.join(' ').toLowerCase();
+	}
+
 	private getStatus(error: unknown): number {
 		if (typeof error !== 'object' || error === null) return 0;
-		if ('status' in error) return Number(error.status);
-		if ('code' in error) return Number(error.code);
+		if ('status' in error) {
+			const status = Number(error.status);
+			if (Number.isFinite(status)) return status;
+		}
+		if ('code' in error) {
+			const code = Number(error.code);
+			if (Number.isFinite(code)) return code;
+		}
 		return 0;
 	}
 }

@@ -75,7 +75,7 @@ export class ChatService {
                 chat,
             }),
             temperature: 0.2,
-            maxOutputTokens: 2048,
+            maxOutputTokens: 8192,
         });
 
         const sources: AiSource[] = hits.map((hit, index) => ({
