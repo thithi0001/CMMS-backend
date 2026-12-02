@@ -17,7 +17,8 @@ export interface TaskStageChangePayload {
 export interface TaskAttachmentPayload {
     taskId: number;
     creatorId: number;
-    attachmentId: number;
+    ticketId?: number;
+    deviceId?: number;
     type: 'ticket' | 'device';
 }
 

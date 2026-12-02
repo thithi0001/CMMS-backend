@@ -72,6 +72,19 @@ export class TicketsController {
         );
     }
     
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Patch(':id/resolve')
+    resolve(
+        @Param('id', ParseIntPipe) id: number,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<TicketView, TicketActionMsg>(
+            TICKET_CMD.RESOLVE, {
+                id, actor
+            }
+        );
+    }
+    
     @Roles(Role.EMPLOYEE)
     @Delete(':id')
     delete(

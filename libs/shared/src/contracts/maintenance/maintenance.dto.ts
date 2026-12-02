@@ -28,6 +28,10 @@ export class ChangeTaskStageDto {
     @IsIn(Object.values(TaskStage)) newStage!: TaskStage;
 }
 
+export class AttachToTaskDto {
+    @IsInt() @Min(1) attachmentId!: number;
+}
+
 export class FindTaskQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsInt() @Min(1) ticketId?: number;

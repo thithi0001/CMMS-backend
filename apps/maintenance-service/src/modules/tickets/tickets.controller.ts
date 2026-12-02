@@ -35,6 +35,11 @@ export class TicketsController {
         return this.tickets.confirm(msg);
     }
     
+    @MessagePattern(TICKET_CMD.CONFIRM)
+    resolve(@Payload() msg: TicketActionMsg) {
+        return this.tickets.resolve(msg);
+    }
+    
     @MessagePattern(TICKET_CMD.FIND_ALL)
     findAll(@Payload() msg: FindTicketMsg) {
         return this.tickets.findAll(msg);

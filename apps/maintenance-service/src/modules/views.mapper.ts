@@ -18,12 +18,16 @@ import type {
 } from '../prisma/generated/client';
 
 type TaskWithDevice = Prisma.tasksGetPayload<{
-    include: { task_device: { select: { device_id: true }}};
+    include: { 
+        task_ticket: { select: { ticket_id: true }},
+        task_device: { select: { device_id: true }},
+    };
 }>;
 export function toTaskView(task: TaskWithDevice): TaskView {
     return {
         id: task.id,
         creatorId: task.creator_id,
+        ticketId: task.task_ticket?.ticket_id,
         deviceId: task.task_device?.device_id,
         tag: task.tag as TaskTag,
         stage: task.stage as TaskStage,

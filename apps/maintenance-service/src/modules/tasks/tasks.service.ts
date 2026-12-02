@@ -13,17 +13,16 @@ import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publ
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTaskView } from '../views.mapper';
-import { TicketsService } from '../tickets/tickets.service';
 
 @Injectable()
 export class TasksService {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly tickets: TicketsService,
         private readonly events: TaskEventsPublisher,
     ) {}
 
     private readonly taskInclude = {
+        task_ticket: { select: { ticket_id: true }},
         task_device: { select: { device_id: true }},
     } satisfies Prisma.tasksInclude;
 
@@ -329,14 +328,6 @@ export class TasksService {
         if (data.newStage !== TaskStage.PASS && data.newStage !== TaskStage.FAIL)
             throw new ForbiddenException('A task can only be evaluated as PASS or FAIL.');
 
-        if (data.newStage === TaskStage.PASS) {
-            // nếu pass thì đánh dấu resolved ticket 
-            const ticket = await this.prisma.task_ticket.findUnique({
-                where: { id }, select: { ticket_id: true },
-            });
-            // nếu có 
-            if (ticket) await this.tickets.resolve({ id: ticket.ticket_id, actor });
-        }
         return this.changeStage(task.stage, { id, data, actor });
     }
 
