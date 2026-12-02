@@ -5,12 +5,12 @@ import {
     Role, Paginated, myParseDate,
     TicketView,
     FindTicketMsg,
-    FindTicketHistoryMsg,
     CreateTicketMsg,
     UpdateTicketMsg,
     TicketActionMsg,
     TaskStage,
 } from '@app/shared';
+import type { FindTicketQueryDto } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -36,8 +36,13 @@ export class TicketsService {
         return toTicketView(ticket);
     }
 
-    async findHistoryByDevice({ deviceId, limit }: FindTicketHistoryMsg): Promise<TicketView[]> {
-        const take = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 20) : 5;
+    async findHistoryByDevice(query: FindTicketQueryDto): Promise<TicketView[]> {
+        const { deviceId, limit = 5 } = query;
+        if (typeof deviceId !== 'number') {
+            throw new BadRequestException('deviceId is required');
+        }
+
+        const take = Math.min(Math.max(limit, 1), 10);
         const tickets = await this.prisma.tickets.findMany({
             where: { device_id: deviceId, is_confirmed: true },
             take,

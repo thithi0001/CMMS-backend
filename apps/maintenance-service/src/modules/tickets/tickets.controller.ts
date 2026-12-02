@@ -5,10 +5,10 @@ import type {
     CreateTicketMsg,
     DeleteTicketMsg,
     FindTicketMsg,
-    FindTicketHistoryMsg,
     TicketActionMsg,
     UpdateTicketMsg,
 } from '@app/shared';
+import { FindTicketQueryDto } from '@app/shared';
 import { TicketsService } from "./tickets.service";
 
 @Controller()
@@ -51,8 +51,8 @@ export class TicketsController {
     }
 
     @MessagePattern(TICKET_CMD.FIND_HISTORY_BY_DEVICE)
-    findHistoryByDevice(@Payload() msg: FindTicketHistoryMsg) {
-        return this.tickets.findHistoryByDevice(msg);
+    findHistoryByDevice(@Payload() query: FindTicketQueryDto) {
+        return this.tickets.findHistoryByDevice(query);
     }
     
     // @MessagePattern(TICKET_CMD.STATS)
