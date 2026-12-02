@@ -87,3 +87,20 @@ export interface AssigneeView {
     createdAt?: string;
     updatedAt?: string;
 }
+
+export interface DeviceHistoryTaskItem {
+    kind: 'task';
+    occurredAt?: string;
+    task: TaskView;
+    ticket?: TicketView;
+    damageReports: DamageReportView[];
+    acceptanceReports: AcceptanceView[];
+}
+
+export interface DeviceHistoryTicketItem {
+    kind: 'ticket';
+    occurredAt?: string;
+    ticket: TicketView;
+}
+
+export type DeviceHistoryItem = DeviceHistoryTaskItem | DeviceHistoryTicketItem;

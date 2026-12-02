@@ -6,13 +6,20 @@ import {
     CreateTaskMsg, UpdateTaskMsg, DeleteTaskMsg,
     ChangeTaskStageMsg, CancelTaskMsg, TaskActionMsg,
     FindTaskMsg,
+    FindDeviceHistoryMsg,
+    DeviceHistoryItem,
     myParseDate,
     TaskStage,
 } from '@app/shared';
 import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { toTaskView } from '../views.mapper';
+import {
+    toAcceptanceView,
+    toDamageReportView,
+    toTaskView,
+    toTicketView,
+} from '../views.mapper';
 
 @Injectable()
 export class TasksService {
@@ -55,6 +62,70 @@ export class TasksService {
         });
         if (!task) throw new NotFoundException('Task not found');
         return toTaskView(task);
+    }
+
+    async findHistoryByDevice({ deviceId, limit = 5 }: FindDeviceHistoryMsg): Promise<DeviceHistoryItem[]> {
+        const take = Math.min(Math.max(limit, 5), 10);
+        const [tasks, standaloneTickets] = await Promise.all([
+            this.prisma.tasks.findMany({
+                where: { task_device: { device_id: deviceId } },
+                take,
+                orderBy: [
+                    { actual_end_at: { sort: 'desc', nulls: 'last' } },
+                    { actual_start_at: { sort: 'desc', nulls: 'last' } },
+                    { created_at: 'desc' },
+                    { id: 'desc' },
+                ],
+                include: {
+                    ...this.taskInclude,
+                    task_ticket: { include: { tickets: true } },
+                    damage_reports: { orderBy: [{ created_at: 'desc' }, { id: 'desc' }] },
+                    acceptance_reports: { orderBy: [{ created_at: 'desc' }, { id: 'desc' }] },
+                },
+            }),
+            this.prisma.tickets.findMany({
+                where: {
+                    device_id: deviceId,
+                    is_confirmed: true,
+                    task_ticket: { none: {} },
+                },
+                take,
+                orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            }),
+        ]);
+
+        const history: DeviceHistoryItem[] = [
+            ...tasks.map((task): DeviceHistoryItem => {
+                const occurredAt =
+                    task.actual_end_at ??
+                    task.actual_start_at ??
+                    task.created_at ??
+                    task.updated_at ??
+                    undefined;
+                const linkedTicket = task.task_ticket?.tickets;
+                return {
+                    kind: 'task',
+                    occurredAt: occurredAt?.toISOString(),
+                    task: toTaskView(task),
+                    ticket: linkedTicket?.is_confirmed ? toTicketView(linkedTicket) : undefined,
+                    damageReports: task.damage_reports.map(toDamageReportView),
+                    acceptanceReports: task.acceptance_reports.map(toAcceptanceView),
+                };
+            }),
+            ...standaloneTickets.map((ticket): DeviceHistoryItem => ({
+                kind: 'ticket',
+                occurredAt: ticket.created_at?.toISOString(),
+                ticket: toTicketView(ticket),
+            })),
+        ];
+
+        return history
+            .sort(
+                (left, right) =>
+                    new Date(right.occurredAt ?? 0).getTime() -
+                    new Date(left.occurredAt ?? 0).getTime(),
+            )
+            .slice(0, take);
     }
 
     async findAll({ q, actor}: FindTaskMsg): Promise<Paginated<TaskView>> {

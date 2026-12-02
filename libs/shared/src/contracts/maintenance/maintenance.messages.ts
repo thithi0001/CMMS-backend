@@ -16,6 +16,7 @@ import {
     FindTaskProposalQueryDto, 
     FindTaskQueryDto, 
     FindTicketQueryDto, 
+    FindDeviceHistoryQueryDto,
     UpdateAcceptanceDto, 
     UpdateDamageReportDto, 
     UpdateDisposeProposalDto, 
@@ -33,6 +34,7 @@ export interface CancelTaskMsg extends DeleteTaskMsg {}
 export interface ChangeTaskStageMsg { id: number, data: ChangeTaskStageDto, actor: JwtPayload }
 export interface FindTaskMsg { q: FindTaskQueryDto, actor: JwtPayload }
 export interface AttachToTaskMsg { id: number, data: AttachToTaskDto, actor: JwtPayload };
+export interface FindDeviceHistoryMsg extends FindDeviceHistoryQueryDto {}
 
 // === TICKETS ===
 export interface CreateTicketMsg { dto: CreateTicketDto, actor: JwtPayload }

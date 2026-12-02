@@ -7,6 +7,7 @@ import type {
     CancelTaskMsg, TaskActionMsg,
     FindTaskMsg,
     AttachToTaskMsg,
+    FindDeviceHistoryMsg,
 } from '@app/shared';
 import { TasksService } from "./tasks.service";
 import { TaskActionsService } from "./task-actions.service";
@@ -41,6 +42,11 @@ export class TasksController {
     @MessagePattern(TASK_CMD.FIND_BY_ID)
     findById(@Payload() id: number) {
         return this.tasks.findById(id);
+    }
+
+    @MessagePattern(TASK_CMD.FIND_HISTORY_BY_DEVICE)
+    findHistoryByDevice(@Payload() msg: FindDeviceHistoryMsg) {
+        return this.tasks.findHistoryByDevice(msg);
     }
 
     @MessagePattern(TASK_CMD.START)

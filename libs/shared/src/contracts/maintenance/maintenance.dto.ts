@@ -38,6 +38,11 @@ export class FindTaskQueryDto extends FindQueryDto {
     @IsOptional() @IsIn(Object.values(TaskStage)) stage?: TaskStage;
 }
 
+export class FindDeviceHistoryQueryDto {
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(10) limit?: number = 5;
+}
+
 export class CreateTicketDto {
     @IsInt() @Min(1) deviceId!: number
     @IsIn(Object.values(Priority)) priority?: Priority;

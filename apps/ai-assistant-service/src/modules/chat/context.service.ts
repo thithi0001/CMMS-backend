@@ -7,14 +7,19 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DEVICE_CMD, Role, TICKET_CMD } from '@app/shared';
-import type { DeviceView, JwtPayload, TicketView } from '@app/shared';
+import { DEVICE_CMD, Role, TASK_CMD, TICKET_CMD } from '@app/shared';
+import type {
+	DeviceHistoryItem,
+	DeviceView,
+	TicketView,
+	JwtPayload,
+} from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 
 export interface GatheredContext {
 	device?: DeviceView;
 	ticket?: TicketView;
-	history: TicketView[];
+	history: DeviceHistoryItem[];
 	warnings: string[];
 }
 
@@ -36,7 +41,7 @@ export class ContextService {
 	) {
 		const historyLimit = Number(config.get('CONTEXT_HISTORY_LIMIT', 5));
 		this.historyLimit =
-			Number.isSafeInteger(historyLimit) && historyLimit > 0 ? Math.min(historyLimit, 20) : 5;
+			Number.isSafeInteger(historyLimit) && historyLimit >= 5 ? Math.min(historyLimit, 10) : 5;
 	}
 
 	async gather(params: {
@@ -76,13 +81,13 @@ export class ContextService {
 		}
 
 		let device: DeviceView | undefined;
-		let history: TicketView[] = [];
+		let history: DeviceHistoryItem[] = [];
 		if (deviceId) {
 			const [deviceResult, historyResult] = await Promise.allSettled([
 				this.bus.send<DeviceView>(DEVICE_CMD.FIND_BY_ID, deviceId),
-				this.bus.send<TicketView[]>(TICKET_CMD.FIND_HISTORY_BY_DEVICE, {
+				this.bus.send<DeviceHistoryItem[]>(TASK_CMD.FIND_HISTORY_BY_DEVICE, {
 					deviceId,
-					limit: this.historyLimit + 1,
+					limit: Math.min(this.historyLimit + 1, 10),
 				}),
 			]);
 			if (deviceResult.status === 'fulfilled') {
@@ -97,7 +102,14 @@ export class ContextService {
 			}
 		}
 
-		history = history.filter((item) => item.id !== ticket?.id).slice(0, this.historyLimit);
+		history = history.flatMap<DeviceHistoryItem>((item) => {
+			if (item.kind === 'ticket') {
+				return item.ticket.id === ticket?.id ? [] : [item];
+			}
+			return item.ticket?.id === ticket?.id
+				? [{ ...item, ticket: undefined }]
+				: [item];
+		}).slice(0, this.historyLimit);
 		if (warnings.length) this.logger.warn(warnings.join(' | '));
 		return { device, ticket, history, warnings };
 	}
