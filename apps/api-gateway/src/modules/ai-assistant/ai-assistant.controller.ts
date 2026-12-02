@@ -117,14 +117,14 @@ export class AiAssistantController {
 		return this.bus.send<{ message: string }, DocumentIdMsg>(AI_CMD.DELETE_DOCUMENT, { id });
 	}
 
-	@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+	@Roles(Role.TECHNICIAN)
 	@HttpCode(200)
 	@Post('ask')
 	ask(@Body() dto: AskDto, @CurrentUser() actor: JwtPayload) {
 		return this.bus.send<AskResult, AskMsg>(AI_CMD.ASK, { dto, actor }, this.aiTimeoutMs);
 	}
 
-	@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+	@Roles(Role.TECHNICIAN)
 	@HttpCode(200)
 	@Post('diagnose')
 	diagnose(@Body() dto: DiagnoseDto, @CurrentUser() actor: JwtPayload) {
@@ -135,7 +135,7 @@ export class AiAssistantController {
 		);
 	}
 
-	@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+	@Roles(Role.TECHNICIAN)
 	@Get('conversations')
 	listConversations(
 		@Query() query: ListConversationsQueryDto,
@@ -147,7 +147,7 @@ export class AiAssistantController {
 		);
 	}
 
-	@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+	@Roles(Role.TECHNICIAN)
 	@Get('conversations/:id')
 	getConversation(
 		@Param('id', ParseIntPipe) id: number,
