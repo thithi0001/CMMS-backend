@@ -62,20 +62,20 @@ export class ContextService {
 					ticket.creatorId !== params.actor.employeeId &&
 					ticket.confirmerId !== params.actor.employeeId
 				) {
-					throw new NotFoundException('Không tìm thấy phiếu bảo trì');
+					throw new NotFoundException('Không tìm thấy phiếu báo hỏng');
 				}
 			} catch (error: unknown) {
 				if (error instanceof NotFoundException) throw error;
 				if (error instanceof HttpException && error.getStatus() === 404) {
-					throw new NotFoundException('Không tìm thấy phiếu bảo trì');
+					throw new NotFoundException('Không tìm thấy phiếu báo hỏng');
 				}
-				warnings.push(`Không lấy được phiếu bảo trì: ${reason(error)}`);
+				warnings.push(`Không lấy được phiếu báo hỏng: ${reason(error)}`);
 			}
 		}
 
 		if (ticket) {
 			if (deviceId && deviceId !== ticket.deviceId) {
-				throw new BadRequestException('deviceId không khớp với phiếu bảo trì');
+				throw new BadRequestException('deviceId không khớp với phiếu báo hỏng');
 			}
 			deviceId ??= ticket.deviceId;
 		}
