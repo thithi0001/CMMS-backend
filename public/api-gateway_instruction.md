@@ -8,7 +8,7 @@ Gateway là **cổng duy nhất** mở ra ngoài: nhận HTTP, xác minh JWT, ki
 
 ## 0. Phạm vi (giai đoạn này)
 
-Dựng khung gateway và hai nhóm route của `user-service`. Các nhóm route khác thêm dần theo mục 10.
+Dựng khung gateway và các route ban đầu của `user-service`. Hiện tại gateway đã có thêm các module `devices`, `maintenance`, `inventory` và `ai-assistant`; các nhóm này được đăng ký trong `AppModule`. `notifications`, `reports` và `audit` chưa có route.
 
 | Method | Route (có tiền tố `/api`) | Quyền | Pattern gửi đi |
 |---|---|---|---|
@@ -58,6 +58,8 @@ apps/api-gateway/
 └── .env.example
 ```
 
+`UsersModule` cũng đăng ký routes cho departments, employees và expertises. Các module riêng hiện có cho devices, maintenance, inventory và ai-assistant.
+
 Decorator và guard **chỉ gateway dùng** nên nằm trong gateway, không đặt vào `libs/shared`.
 
 ---
@@ -97,8 +99,7 @@ AI_RPC_TIMEOUT_MS=60000
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, timeout } from 'rxjs';
-import { BUS_CLIENT } from '@app/shared';
+import { BUS_CLIENT, sendRpcRequest } from '@app/shared';
 
 @Injectable()
 export class BusService implements OnApplicationBootstrap {
@@ -121,8 +122,11 @@ export class BusService implements OnApplicationBootstrap {
     data: TInput,
     timeoutMs = this.timeoutMs,
   ): Promise<TResult> {
-    return firstValueFrom(
-      this.client.send<TResult, TInput>(pattern, data).pipe(timeout(timeoutMs)),
+    return sendRpcRequest<TResult, TInput>(
+      this.client,
+      pattern,
+      data,
+      timeoutMs,
     );
   }
 }
@@ -273,11 +277,9 @@ export class RolesGuard implements CanActivate {
 import {
   ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger,
 } from '@nestjs/common';
+import { isRpcErrorPayload } from '@app/shared';
 import type { Response } from 'express';
 import { TimeoutError } from 'rxjs';
-
-const isRpcError = (e: unknown): e is { statusCode: number; message: unknown } =>
-  typeof e === 'object' && e !== null && typeof (e as any).statusCode === 'number';
 
 @Catch()
 export class RpcToHttpFilter implements ExceptionFilter {
@@ -292,11 +294,17 @@ export class RpcToHttpFilter implements ExceptionFilter {
       // lỗi phát sinh ngay tại gateway (validation, guard, 404 route...)
       status = exception.getStatus();
       const body = exception.getResponse();
-      message = typeof body === 'string' ? body : ((body as any).message ?? exception.message);
+      if (typeof body === 'string') {
+        message = body;
+      } else if (body !== null && 'message' in body) {
+        message = body.message ?? exception.message;
+      } else {
+        message = exception.message;
+      }
     } else if (exception instanceof TimeoutError) {
       status = HttpStatus.GATEWAY_TIMEOUT;
-      message = 'Service không phản hồi (timeout)';
-    } else if (isRpcError(exception)) {
+      message = 'Service not response (timeout)';
+    } else if (isRpcErrorPayload(exception)) {
       // lỗi do service trả về qua RabbitMQ
       status = exception.statusCode;
       message = exception.message;
@@ -304,7 +312,11 @@ export class RpcToHttpFilter implements ExceptionFilter {
       this.logger.error(exception);
     }
 
-    res.status(status).json({ statusCode: status, message });
+    res.status(status).json({
+      success: false,
+      data: { statusCode: status, message },
+      meta: { timestamp: new Date().toISOString() },
+    });
   }
 }
 ```
@@ -467,6 +479,10 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { DevicesModule } from './modules/devices/devices.module';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 
 @Module({
   imports: [
@@ -485,6 +501,10 @@ import { UsersModule } from './modules/users/users.module';
     BusModule,
     AuthModule,
     UsersModule,
+    DevicesModule,
+    MaintenanceModule,
+    InventoryModule,
+    AiAssistantModule,
   ],
   providers: [
     // Thứ tự quan trọng: xác thực trước, phân quyền sau
@@ -503,6 +523,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { RpcToHttpFilter } from './common/filters/rpc-to-http.filter';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -514,6 +535,7 @@ async function bootstrap() {
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
   app.useGlobalFilters(new RpcToHttpFilter());
+  app.useGlobalInterceptors(new ResponseInterceptor());
 
   const port = Number(config.get('PORT', 3000));
   await app.listen(port);
@@ -523,6 +545,7 @@ bootstrap();
 ```
 
 `whitelist` + `forbidNonWhitelisted` giúp chặn client lén gửi thêm trường (ví dụ `role` khi đăng ký).
+`ResponseInterceptor` bọc response thành `{ success: true, data, meta: { timestamp } }`; `RpcToHttpFilter` dùng cùng envelope với `success: false` cho lỗi.
 
 ---
 
@@ -617,9 +640,9 @@ export class DevicesController {
 Quy tắc khi viết controller ở gateway:
 
 1. Controller **chỉ**: validate DTO (từ `@app/shared`), lấy người dùng từ `@CurrentUser()`, gọi `bus.send()`. Không `if/else` nghiệp vụ.
-2. Truyền thông tin người thực hiện (`actor` / `actorId`) trong payload để service và audit biết ai làm.
+2. Truyền thông tin người thực hiện (`actor` / `actorId`) trong payload để service xử lý nghiệp vụ; audit biết ai làm.
 3. Gắn `@Roles(...)` cho các route cần giới hạn; để trống nếu mọi người đã đăng nhập đều được dùng.
-4. Gateway và `report-service` gọi `cmd.*`; `ai-assistant-service` được gọi các lệnh chỉ-đọc để lấy ngữ cảnh. Đừng để gateway chờ chuỗi nhiều service.
+4. Gateway và `ai-assistant-service` hiện gọi `cmd.*`; `report-service` chưa được triển khai. `ai-assistant-service` gọi các lệnh chỉ-đọc để lấy ngữ cảnh. Đừng để gateway chờ chuỗi nhiều service.
 
 Ghi chú theo module:
 
@@ -629,6 +652,8 @@ Ghi chú theo module:
 | `notifications` | Nên lọc theo người dùng hiện tại (`actor.sub`) ngay từ payload. |
 | `audit` | Giới hạn `@Roles(Role.ADMIN)`. |
 | `ai-assistant` | Routes `/ai/*` chỉ chuyển metadata và RPC; browser PUT file trực tiếp lên bucket bằng URL có chữ ký rồi gọi confirm. Hỏi đáp/diagnose dùng `AI_RPC_TIMEOUT_MS` (mặc định 60 giây); không nhận multipart/base64 ở Gateway. |
+
+Các nhóm route `devices`, `maintenance`, `inventory` và `ai-assistant` đã được đăng ký trong `AppModule`; ví dụ `devices` bên trên mô tả cách mở rộng controller chứ không phải module còn thiếu.
 
 ---
 

@@ -36,7 +36,7 @@ Ba nguyên tắc xuyên suốt:
 | Service | Trách nhiệm | Database (Neon) | Queue | RPC phục vụ |
 |---|---|---|---|---|
 | `api-gateway` | Entry point HTTP, JWT, route | không | không có queue (chỉ là client) | không |
-| `user-service` | Xác thực (username, password, role), cấp JWT, quản lý thông tin người dùng | `user_db` | `user_queue` | `cmd.user.*` |
+| `user-service` | Xác thực, tài khoản, phòng ban, nhân viên, chuyên môn | `user_db` | `user_queue` | `cmd.user.*`, `cmd.department.*`, `cmd.employee.*`, `cmd.expertise.*` |
 | `device-service` | Quản lý thiết bị | `device_db` | `device_queue` | `cmd.device.*` |
 | `maintenance-service` | Phiếu/lịch bảo trì | `maintenance_db` | `maintenance_queue` | `cmd.maintenance.*` |
 | `inventory-service` | Vật tư, phụ tùng, tồn kho | `inventory_db` | `inventory_queue` | `cmd.inventory.*` |
@@ -51,14 +51,16 @@ Mọi service đều **có thể** phát và nhận sự kiện của riêng nó
 
 | Service | Phát (`evt.*`) | Nhận (`evt.*`) |
 |---|---|---|
-| user | `user.registered`, `user.created`, `user.logged_in`, `user.login_failed`, `user.updated`, `user.role_changed`, `user.password_changed`, `user.deactivated` | không (chưa cần) |
+| user | `user.created`, `user.logged_in`, `user.login_failed`, `user.updated`, `user.role_changed`, `user.password_changed`, `user.deactivated`; thêm `department.created`, `employee.created/ended`, `expertise.created/assigned/revoked` | `device.*` (có file consumer mẫu nhưng hiện comment, chưa đăng ký) |
 | device | `device.created`, `device.updated`, `device.status_changed`, `device.broken`, `device.retired` | `maintenance.ticket_completed` (đưa thiết bị về trạng thái hoạt động) |
 | maintenance | `maintenance.ticket_created`, `maintenance.ticket_assigned`, `maintenance.ticket_completed` | `device.broken` (tự tạo phiếu) |
 | inventory | `inventory.item_created`, `inventory.stock_changed`, `inventory.low_stock` | `maintenance.ticket_completed` (trừ vật tư đã dùng) |
 | notification | `notification.sent`, `notification.failed` | `maintenance.ticket_created`, `maintenance.ticket_assigned`, `device.broken`, `inventory.low_stock`, `user.registered` |
 | report | `report.generated` | không (không có DB để lưu, lấy số liệu bằng `cmd.*.stats`) |
 | ai-assistant | `ai.document_uploaded`, `ai.document_ready`, `ai.document_failed`, `ai.question_asked` | chưa nhận sự kiện ở giai đoạn đầu |
-| audit | **không phát** (tránh vòng lặp vì nó nhận tất cả) | `evt.#` (toàn bộ sự kiện) |
+| audit | **chưa triển khai** | **chưa triển khai** |
+
+Các event names trong những hàng còn lại là contract/luồng đã được triển khai hoặc đề xuất theo từng service; kiểm tra publisher, consumer và contract của service trước khi giả định một event đang được phát/nhận.
 
 ---
 
@@ -76,7 +78,7 @@ backend/
 │   │   │   │   ├── decorators/               # @Public, @Roles, @CurrentUser
 │   │   │   │   ├── guards/                   # JwtAuthGuard, RolesGuard
 │   │   │   │   └── filters/                  # RpcToHttpFilter (lỗi RPC → HTTP status)
-│   │   │   └── modules/                      # mỗi module = nhóm route của 1 service
+│   │   │   └── modules/                      # các nhóm route hiện có
 │   │   │       ├── auth/                     # /auth/*          → user-service
 │   │   │       ├── users/                    # /users/*         → user-service
 │   │   │       ├── devices/                  # /devices/*       → device-service
@@ -103,11 +105,14 @@ backend/
 │   │   │   │   └── generated/                # PrismaClient do Prisma sinh (gitignore)
 │   │   │   ├── messaging/
 │   │   │   │   ├── messaging.module.ts       # đăng ký BUS_CLIENT
-│   │   │   │   ├── user-events.publisher.ts  # PHÁT sự kiện của user-service
-│   │   │   │   └── consumers/                # NHẬN sự kiện của service khác (chưa có)
+│   │   │   │   ├── publishers/               # user, department, employee, expertise
+│   │   │   │   └── consumers/device-events.consumer.ts # ví dụ đang comment, chưa đăng ký
 │   │   │   └── modules/
-│   │   │       ├── auth/                     # login, register, đổi mật khẩu, cấp JWT
-│   │   │       └── users/                    # CRUD thông tin người dùng, seed admin
+│   │   │       ├── auth/                     # login, refresh token, đổi mật khẩu
+│   │   │       ├── users/
+│   │   │       ├── departments/
+│   │   │       ├── employees/
+│   │   │       └── expertises/
 │   │   ├── tsconfig.app.json
 │   │   └── .env.example
 │   │
@@ -115,28 +120,22 @@ backend/
 │   │   ├── prisma/ + prisma.config.ts        # như user-service
 │   │   └── src/
 │   │       ├── prisma/
-│   │       ├── messaging/
-│   │       │   ├── device-events.publisher.ts
-│   │       │   └── consumers/maintenance-events.consumer.ts
-│   │       └── modules/devices/
+│   │       ├── messaging/                    # publisher theo domain; client gọi maintenance
+│   │       └── modules/                      # devices, categories, sources, handover/retrieve/dispose, ...
 │   │
 │   ├── maintenance-service/
 │   │   ├── prisma/ + prisma.config.ts
 │   │   └── src/
 │   │       ├── prisma/
-│   │       ├── messaging/
-│   │       │   ├── maintenance-events.publisher.ts
-│   │       │   └── consumers/device-events.consumer.ts     # nghe evt.device.broken
-│   │       └── modules/tickets/
+│   │       ├── messaging/                    # publishers theo domain; clients gọi device/user
+│   │       └── modules/                      # tickets, tasks, acceptances, assignees, damage-reports, ...
 │   │
 │   ├── inventory-service/
 │   │   ├── prisma/ + prisma.config.ts
 │   │   └── src/
 │   │       ├── prisma/
-│   │       ├── messaging/
-│   │       │   ├── inventory-events.publisher.ts
-│   │       │   └── consumers/maintenance-events.consumer.ts
-│   │       └── modules/items/
+│   │       ├── messaging/                    # publishers theo domain; client gọi maintenance
+│   │       └── modules/                      # items, batches, require-items, usage-items, sources
 │   │
 │   ├── notification-service/
 │   │   ├── prisma/ + prisma.config.ts        # lưu thông báo để đọc lại
@@ -183,7 +182,8 @@ backend/
 │           │   └── messaging.constants.ts    # BUS_EXCHANGE, BUS_CLIENT, QUEUES, SERVICES
 │           ├── messaging/
 │           │   ├── bus-options.ts            # busClientOptions(), busServerOptions()
-│           │   └── event-envelope.ts         # EventEnvelope, buildEvent()
+│           │   ├── event-envelope.ts         # EventEnvelope, buildEvent()
+│           │   └── rpc-request.ts            # request/reply, timeout, lỗi RPC chuẩn hóa
 │           ├── contracts/                    # HỢP ĐỒNG của từng service (chủ sở hữu = service đó)
 │           │   ├── user/                     # patterns, events, dto, messages, types
 │           │   ├── device/
@@ -224,7 +224,7 @@ backend/
 | Thư mục | Mục đích |
 |---|---|
 | `apps/api-gateway` | App HTTP duy nhất. Controller chỉ validate input, lấy user từ JWT rồi gọi `BusService.send()`. |
-| `apps/<x>-service` | Mỗi service là một app Nest độc lập, chạy như microservice RMQ, có `.env`, Prisma, module riêng. |
+| `apps/<x>-service` | Service đã triển khai chạy Nest microservice/RMQ; `notification-service`, `report-service`, `audit-service` hiện chỉ là scaffold và chưa có Prisma hay handler RMQ. |
 | `src/prisma/` | `PrismaModule`/`PrismaService` của riêng service + `generated/` (client do Prisma sinh, gitignore). |
 | `src/messaging/` | **Mọi thứ liên quan RabbitMQ của service**: `*-events.publisher.ts` (phát) và `consumers/` (nhận). Muốn biết service phát/nhận gì chỉ cần mở thư mục này. |
 | `src/modules/<domain>/` | Nghiệp vụ: controller (`@MessagePattern`), service, và dto/entity riêng nếu có. |
@@ -288,7 +288,7 @@ Hai trường `eventId`/`correlationId` gần như không tốn gì nhưng giúp
 2. Service nào muốn góp số liệu cho báo cáo thì expose `cmd.<service>.stats`. `report-service` gọi các `stats` này rồi ghép lại.
 3. Sự kiện đặt tên ở thì quá khứ, payload có **đủ dữ liệu consumer cần** (không chỉ mỗi id), **không chứa mật khẩu/secret**.
 4. Mỗi service chỉ bind routing key mà nó thực sự xử lý.
-5. Audit không phát sự kiện (tránh vòng lặp vô hạn).
+5. Khi triển khai audit, không phát sự kiện audit (tránh vòng lặp vô hạn).
 6. Không gửi file qua RabbitMQ. Client upload/tải trực tiếp qua URL có chữ ký của bucket; Gateway chỉ chuyển metadata và lệnh xác nhận.
 7. Sự kiện phát lúc consumer đang tắt vẫn được giữ lại **nếu queue của consumer đã từng được tạo** (đã chạy ít nhất một lần). Chưa từng chạy thì sự kiện bị bỏ.
 8. Service tắt thì `cmd.*` tới nó sẽ timeout (Gateway trả 504).
@@ -300,8 +300,8 @@ Hai trường `eventId`/`correlationId` gần như không tốn gì nhưng giúp
 
 - Mỗi service (trừ gateway, report) có `prisma/schema.prisma`, `prisma.config.ts`, `migrations/` **trong thư mục service**.
 - Client sinh ra ngay trong `src/prisma/generated/` của service đó, nên service khác không có `PrismaClient` của nó để import.
-- Neon: một project, nhiều database: `user_db`, `device_db`, `maintenance_db`, `inventory_db`, `notification_db`, `ai_assistant_db`, `audit_db` (kiểm tra giới hạn gói Neon bạn dùng).
-- Các Prisma config hiện tại của `user-service`, `maintenance-service` và `inventory-service` đọc `DATABASE_URL` (không dùng `DIRECT_URL`).
+- Neon: các database hiện được dùng là `user_db`, `device_db`, `maintenance_db`, `inventory_db` và `ai_assistant_db`; các database cho notification/audit chưa được tạo hoặc kết nối.
+- Các Prisma config hiện tại, kể cả `ai-assistant-service`, đọc `DATABASE_URL` (không dùng `DIRECT_URL`).
 - Các schema đã pull giữ nguyên tên database: model như `users`, `roles`, `tasks`, `items`; các cột như `hashed_password`, `role_id`, `created_at` giữ snake_case. ID/FK hiện là `Int`; không đổi thành UUID/String hay tự đổi tên model/field để camelCase.
 - Migration chạy từ máy dev trỏ thẳng vào Neon (`prisma migrate dev` / `prisma migrate deploy`), **không** chạy trong container khi khởi động.
 - Sau khi `git clone`, mỗi service cần chạy `prisma generate` (Dockerfile tự làm).
@@ -363,7 +363,7 @@ Mẫu `apps/<db-service>/.env.example`:
 DATABASE_URL=postgresql://<user>:<pass>@<host>-pooler.<region>.aws.neon.tech/<db_name>?sslmode=require
 ```
 
-Biến riêng: `api-gateway` (`PORT`, `CORS_ORIGIN`, `RPC_TIMEOUT_MS`, `AI_RPC_TIMEOUT_MS`), `user-service` (`JWT_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`), `ai-assistant-service` (`DATABASE_URL`, `DIRECT_URL`, `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_FAST_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `CHUNK_SIZE_CHARS`, `CHUNK_OVERLAP_CHARS`, `RETRIEVAL_TOP_K`, `MIN_SIMILARITY`, `CONTEXT_RPC_TIMEOUT_MS`, `CONTEXT_HISTORY_LIMIT`, `CHAT_HISTORY_MESSAGES`, `CLEANUP_INTERVAL_MINUTES`, `PENDING_TTL_MINUTES`).
+Biến riêng: `api-gateway` (`PORT`, `CORS_ORIGIN`, `RPC_TIMEOUT_MS`, `AI_RPC_TIMEOUT_MS`), `user-service` (`JWT_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`), `ai-assistant-service` (`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_FAST_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `CHUNK_SIZE_CHARS`, `CHUNK_OVERLAP_CHARS`, `RETRIEVAL_TOP_K`, `MIN_SIMILARITY`, `CONTEXT_RPC_TIMEOUT_MS`, `CONTEXT_HISTORY_LIMIT`, `CHAT_HISTORY_MESSAGES`, `CLEANUP_INTERVAL_MINUTES`, `PENDING_TTL_MINUTES`).
 
 Lưu ý: vì `JWT_SECRET` nằm ở `.env` gốc nên mọi container đều nhận được nó. Với dự án này chấp nhận được; nếu muốn chặt hơn thì chép vào `.env` của hai app cần dùng (phải giống hệt nhau).
 

@@ -1,8 +1,8 @@
 # Job tái xếp hạng priority ticket
 
-Tài liệu này mô tả job `reranking-ticket` trong `maintenance-service` và làm checklist tham khảo cho các tác vụ chạy nền định kỳ khác.
+Tài liệu này mô tả job `ReRankingTicketJob` (`re-ranking-ticket`) trong `maintenance-service` và làm checklist tham khảo cho các tác vụ chạy nền định kỳ khác.
 
-Policy được định nghĩa trong `apps/maintenance-service/src/modules/tickets/reranking-ticket.policy.ts`. Job chạy sau khi ứng dụng khởi tạo xong, chạy lần đầu ngay lập tức, sau đó lặp mỗi 6 giờ; thời gian chờ được tính từ `ticket.re_priority_at`.
+Policy được định nghĩa trong `apps/maintenance-service/src/modules/tickets/re-ranking-ticket.policy.ts`. Job chạy sau khi ứng dụng khởi tạo xong, chạy lần đầu ngay lập tức, sau đó lặp mỗi 6 giờ; thời gian chờ được tính từ `ticket.re_priority_at`.
 
 ## 1. Phương án đề xuất
 
@@ -58,8 +58,8 @@ Trước khi triển khai rule, xác định rõ:
 | `package.json` | Thêm `@nestjs/schedule` nếu chọn Nest scheduler. |
 | `package-lock.json` | Cập nhật lockfile sau khi thêm dependency. |
 | `apps/maintenance-service/src/modules/tickets/tickets.module.ts` | Đăng ký provider job. |
-| `apps/maintenance-service/src/modules/tickets/reranking-ticket.job.ts` | Chạy ngay sau bootstrap và mỗi 6 giờ; tránh overlap trong cùng instance; ghi log và dừng timer khi module bị destroy. |
-| `apps/maintenance-service/src/modules/tickets/reranking-ticket.policy.ts` | Định nghĩa các mức chuyển và điều kiện truy vấn đủ hạn; mở rộng rule tại đây. |
+| `apps/maintenance-service/src/modules/tickets/re-ranking-ticket.job.ts` | Chạy ngay sau bootstrap và mỗi 6 giờ; tránh overlap trong cùng instance; ghi log và dừng timer khi module bị destroy. |
+| `apps/maintenance-service/src/modules/tickets/re-ranking-ticket.policy.ts` | Định nghĩa các mức chuyển và điều kiện truy vấn đủ hạn; mở rộng rule tại đây. |
 | Test tương ứng (nếu được yêu cầu) | Bao phủ điều kiện, biên thời gian, chạy lặp và race với confirm. |
 
 Tên file trong bảng phản ánh triển khai hiện tại. Không tạo file test trong lần triển khai này.
