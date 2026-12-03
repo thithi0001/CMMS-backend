@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ### Notifications: list mine
 # @name findMine
-GET {{baseUrl}}/notifications?limit=20
+GET {{baseUrl}}/notifications?limit=1
 Authorization: Bearer {{accessToken}}
 
 ### Notifications: list unread tickets

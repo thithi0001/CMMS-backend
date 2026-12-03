@@ -79,7 +79,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "roleCode": "TECHNICIAN"
+  "roleCode": "EMPLOYEE"
 }
 
 ### Users: deactivate (ADMIN)

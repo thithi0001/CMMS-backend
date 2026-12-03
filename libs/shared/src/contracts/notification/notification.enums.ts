@@ -1,4 +1,5 @@
 export const NotificationTag = {
+    USER: 'user',
     TICKET: 'ticket',
     TASK: 'task',
     DEVICE: 'device',

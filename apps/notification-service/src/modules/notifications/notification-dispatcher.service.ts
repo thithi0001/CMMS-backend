@@ -28,7 +28,7 @@ export class NotificationDispatcherService {
                 const created = await transaction.notifications.create({
                     data: {
                         title: 'Vai trò tài khoản đã thay đổi',
-                        tag: NotificationTag.INFORM,
+                        tag: NotificationTag.USER,
                         content: `Vai trò của bạn đã được đổi từ ${event.data.oldRole} thành ${event.data.newRole}.`,
                         event_type: event.type,
                         ref_type: 'user',

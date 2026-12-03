@@ -35,6 +35,7 @@ model notifications {
 }
 
 enum notification_tag {
+  user
   ticket
   task
   device
