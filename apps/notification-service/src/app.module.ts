@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { MessagingModule } from "./messaging/messaging.module";
-import { NotificationsModule } from "./modules/notifications.module";
 
 @Module({
     imports: [
@@ -12,6 +11,5 @@ import { NotificationsModule } from "./modules/notifications.module";
         }),
         PrismaModule,
         MessagingModule,
-        NotificationsModule,
     ],
 }) export class AppModule {}

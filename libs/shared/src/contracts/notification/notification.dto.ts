@@ -10,3 +10,5 @@ import { NotificationTag } from './notification.enums';
 export class CreateNotificationDto {
     
 }
+
+export class FindNotificationQueryDto extends FindQueryDto {}
