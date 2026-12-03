@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000/api
-@username = nv008
-@password = 12345678
+@username = 
+@password = 
 @accessToken = {{login.response.body.$.data.accessToken}}
 @notificationId = {{findMine.response.body.$.data.items[0].id}}
 @cursor = {{findMine.response.body.$.data.nextCursor}}

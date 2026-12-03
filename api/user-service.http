@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000/api
-@username = nv001
-@password = 12345678
+@username = 
+@password = 
 @accessToken = {{login.response.body.$.data.accessToken}}
 @refreshToken = {{login.response.body.$.data.refreshToken}}
 @userId = {{createUser.response.body.$.data.id}}
