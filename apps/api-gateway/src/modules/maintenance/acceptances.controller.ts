@@ -63,7 +63,7 @@ export class AcceptancesController {
         );
     }
     
-    @Roles(Role.MANAGER, Role.EMPLOYEE)
+    @Roles(Role.ADMIN, Role.MANAGER, Role.EMPLOYEE)
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,

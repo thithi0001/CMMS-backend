@@ -1,6 +1,6 @@
 # Hướng dẫn dựng `user-service`
 
-Service này **xác thực** (username, password, role, cấp JWT) và **quản lý thông tin người dùng**. Đây là service mẫu: các service khác sao chép khung này (checklist ở cuối file).
+Service này **xác thực** (username, password, role, cấp JWT), quản lý tài khoản và nghiệp vụ phòng ban/nhân sự/chuyên môn. Các ví dụ dựng auth/users bên dưới là phần khung ban đầu; service hiện có thêm các domain được liệt kê ở mục 0.
 
 > Điều kiện: đã làm xong **mục 9 "Khởi tạo nền"** trong `folder_structure.md` (monorepo, `libs/shared`, package, `.env` gốc có `RABBITMQ_URL` và `JWT_SECRET`), database `user_db` trên Neon **đã có sẵn bảng và dữ liệu** (service này chỉ *pull* schema về, không tạo bảng, không migrate, không seed).
 
@@ -23,11 +23,21 @@ Service này **xác thực** (username, password, role, cấp JWT) và **quản 
 | `cmd.user.deactivate` | `{id: number, actor}` | `UserView` | ADMIN |
 | `cmd.user.stats` | `{}` | `UserStats` | report-service |
 
-`cmd.user.forget_password` hiện có handler placeholder; chưa triển khai quy trình quên/đặt lại mật khẩu. `cmd.user.register` không có trong contract hiện tại.
+`cmd.user.forget_password` hiện có handler placeholder; chưa triển khai quy trình quên/đặt lại mật khẩu. `cmd.user.register` không có trong contract hiện tại. Các constants `PASSWORD_RESET_CMD` có trong contract nhưng chưa có handler.
+
+Ngoài `user`, service hiện phục vụ thêm các lệnh:
+
+| Domain | Patterns được xử lý |
+|---|---|
+| `department` | `cmd.department.create`, `cmd.department.find_all` |
+| `employee` | `cmd.employee.create`, `cmd.employee.end`, `cmd.employee.find_all`, `cmd.employee.get_history`, `cmd.employee.find_by_id`, `cmd.employee.find_by_user_id` |
+| `expertise` | `cmd.expertise.create`, `cmd.expertise.assign`, `cmd.expertise.revoke`, `cmd.expertise.find_all`, `cmd.expertise.find_by_id`, `cmd.expertise.find_by_user_id` |
+
+Gateway hiện cũng có routes cho các domain này trong `DepartmentsController`, `EmployeesController` và `ExpertisesController`.
 
 ### Sự kiện service phát
 
-`evt.user.created`, `logged_in`, `login_failed`, `updated`, `role_changed`, `password_changed`, `deactivated`. Service này **chưa nhận** sự kiện nào (thư mục `consumers/` để dành, xem mục 12).
+`evt.user.created`, `logged_in`, `login_failed`, `updated`, `role_changed`, `password_changed`, `deactivated`; ngoài ra service phát `evt.department.created`, `evt.employee.created/ended` và `evt.expertise.created/assigned/revoked`. Service chưa nhận sự kiện: `src/messaging/consumers/device-events.consumer.ts` hiện chỉ là ví dụ đã comment và không được đăng ký.
 
 ### Quyết định thiết kế
 
@@ -230,10 +240,10 @@ mkdir -p apps/user-service/prisma
 mkdir -p apps/user-service/src/prisma
 mkdir -p apps/user-service/src/messaging/consumers
 mkdir -p apps/user-service/src/modules/auth
-mkdir -p apps/user-service/src/modules/users
+mkdir -p apps/user-service/src/modules/{users,departments,employees,expertises}
 ```
 
-(`consumers/` tạm để trống; Git không lưu thư mục rỗng, thêm file `.gitkeep` nếu muốn giữ.)
+Repo hiện có các module `users`, `departments`, `employees`, `expertises`; file `consumers/device-events.consumer.ts` chỉ là ví dụ comment, chưa có consumer đang chạy.
 
 ---
 

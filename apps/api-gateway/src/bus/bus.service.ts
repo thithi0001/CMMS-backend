@@ -1,7 +1,7 @@
-import { Inject, Injectable, OnApplicationBootstrap } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { ClientProxy } from "@nestjs/microservices";
-import { BUS_CLIENT, sendRpcRequest } from "@app/shared";
+import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ClientProxy } from '@nestjs/microservices';
+import { BUS_CLIENT, sendRpcRequest } from '@app/shared';
 
 @Injectable()
 export class BusService implements OnApplicationBootstrap {
@@ -15,15 +15,19 @@ export class BusService implements OnApplicationBootstrap {
     }
 
     async onApplicationBootstrap() {
-        await this.client.connect()
+        await this.client.connect();
     }
 
-    send<TResult, TInput = unknown>(pattern: string, data: TInput): Promise<TResult> {
+    send<TResult, TInput = unknown>(
+        pattern: string,
+        data: TInput,
+        timeoutMs = this.timeoutMs,
+    ): Promise<TResult> {
         return sendRpcRequest<TResult, TInput>(
             this.client,
             pattern,
             data,
-            this.timeoutMs,
+            timeoutMs,
         );
     }
 }

@@ -3,6 +3,7 @@ import { Priority, TaskStage, TaskTag, AcceptanceStatus, ProposalStatus } from "
 export interface TaskView {
     id: number;
     creatorId: number;
+    ticketId?: number;
     deviceId?: number;
     tag: TaskTag;
     stage: TaskStage;
@@ -24,6 +25,7 @@ export interface TicketView {
     isConfirmed: boolean;
     priority: Priority;
     description?: string | null;
+    isResolved: boolean;
     imgUrl?: string | null;
     createdAt?: string;
     updatedAt?: string;
@@ -34,7 +36,6 @@ export interface TaskProposalView {
     creatorId: number;
     taskId: number;
     content?: string | null;
-    managerReview?: string | null;
     status: string;
     approvedAt?: string;
     createdAt?: string;
@@ -73,6 +74,7 @@ export interface AcceptanceView {
     content?: string;
     review?: string;
     status: AcceptanceStatus;
+    approver_id?: number | null;
     approvedAt?: string;
     createdAt?: string;
     updatedAt?: string;
@@ -85,3 +87,20 @@ export interface AssigneeView {
     createdAt?: string;
     updatedAt?: string;
 }
+
+export interface DeviceHistoryTaskItem {
+    kind: 'task';
+    occurredAt?: string;
+    task: TaskView;
+    ticket?: TicketView;
+    damageReports: DamageReportView[];
+    acceptanceReports: AcceptanceView[];
+}
+
+export interface DeviceHistoryTicketItem {
+    kind: 'ticket';
+    occurredAt?: string;
+    ticket: TicketView;
+}
+
+export type DeviceHistoryItem = DeviceHistoryTaskItem | DeviceHistoryTicketItem;

@@ -4,6 +4,7 @@ export const TASK_CMD = {
     DELETE: 'cmd.task.delete',
     FIND_ALL: 'cmd.task.find_all',
     FIND_BY_ID: 'cmd.task.find_by_id',
+    FIND_HISTORY_BY_DEVICE: 'cmd.maintenance.find_history_by_device',
     START: 'cmd.task.start',
     END: 'cmd.task.end',
     CANCEL: 'cmd.task.cancel',
@@ -29,7 +30,9 @@ export const TICKET_CMD = {
     DELETE: 'cmd.ticket.delete',
     FIND_ALL: 'cmd.ticket.find_all',
     FIND_BY_ID: 'cmd.ticket.find_by_id',
+    FIND_HISTORY_BY_DEVICE: 'cmd.ticket.find_history_by_device',
     CONFIRM: 'cmd.ticket.confirm',
+    RESOLVE: 'cmd.ticket.resolve',
     STATS: 'cmd.ticket.stats',
 } as const;
 
@@ -38,6 +41,7 @@ export const TICKET_EVT = {
     UPDATED: 'evt.ticket.updated',
     DELETED: 'evt.ticket.deleted',
     CONFIRMED: 'evt.ticket.confirmed',
+    RESOLVED: 'evt.ticket.resolved',
 } as const;
 
 export const ACCEPTANCE_CMD = {

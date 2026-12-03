@@ -38,6 +38,7 @@ export class AssignDevicesService {
             },
             include: this.assignDeviceInclude,
         });
+
         const view = toAssignDeviceView(assign);
         this.events.created(view, actor.sub);
         return view;
@@ -96,7 +97,6 @@ export class AssignDevicesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const assign = await tx.assign_devices.findUnique({
                 where: { id }, 
                 include: this.assignDeviceInclude,
@@ -132,6 +132,7 @@ export class AssignDevicesService {
 
             return { assign: updated, changedFields };
         })
+
         const view = toAssignDeviceView(result.assign);
         if (result.changedFields.length)
             this.events.updated(view, result.changedFields, actor.sub);
@@ -148,7 +149,6 @@ export class AssignDevicesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const assign = await tx.assign_devices.findUnique({
                 where: { id }, 
                 include: this.assignDeviceInclude,
@@ -182,7 +182,6 @@ export class AssignDevicesService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-
             const assign = await tx.assign_devices.findUnique({
                 where: { id }, 
                 include: this.assignDeviceInclude,

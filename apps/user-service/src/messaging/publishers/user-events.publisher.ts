@@ -64,11 +64,11 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
         }, actorId);
     }
 
-    passwordChanged(u: UserView) {
+    passwordChanged(actorId: number, username: string) {
         this.publish<UserPasswordChangedPayload>(USER_EVT.PASSWORD_CHANGED, {
-            userId: u.id,
-            username: u.username
-        }, u.id);
+            userId: actorId,
+            username: username
+        }, actorId);
     }
 
     deactivated(u: UserView, actorId: number) {

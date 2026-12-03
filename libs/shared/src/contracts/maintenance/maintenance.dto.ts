@@ -4,7 +4,6 @@ import {
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
-import { Role } from '@app/shared/types/role';
 import { FindQueryDto } from '@app/shared/types/find-query';
 import { TaskStage, TaskTag, Priority, AcceptanceStatus, ProposalStatus } from './maintenance.enums';
 
@@ -28,10 +27,20 @@ export class ChangeTaskStageDto {
     @IsIn(Object.values(TaskStage)) newStage!: TaskStage;
 }
 
+export class AttachToTaskDto {
+    @IsInt() @Min(1) attachmentId!: number;
+}
+
 export class FindTaskQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @IsInt() @Min(1) ticketId?: number;
     @IsOptional() @IsIn(Object.values(TaskTag)) tag?: TaskTag;
     @IsOptional() @IsIn(Object.values(TaskStage)) stage?: TaskStage;
+}
+
+export class FindDeviceHistoryQueryDto {
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(10) limit?: number = 5;
 }
 
 export class CreateTicketDto {
@@ -50,6 +59,7 @@ export class UpdateTicketDto {
 export class FindTicketQueryDto extends FindQueryDto {
     @IsOptional() @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsBoolean() isConfirmed?: boolean;
+    @IsOptional() @IsBoolean() isResolved?: boolean;
     @IsOptional() @IsIn(Object.values(Priority)) priority?: Priority;
 }
 
@@ -70,7 +80,6 @@ export class CreateTaskProposalDto {
 
 export class UpdateTaskProposalDto {
     @IsOptional() @IsString() content?: string;
-    @IsOptional() @IsString() managerReview?: string;
     @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 

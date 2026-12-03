@@ -4,6 +4,7 @@ import { TICKET_CMD } from '@app/shared';
 import type { 
     CreateTicketMsg,
     DeleteTicketMsg,
+    FindDeviceHistoryMsg,
     FindTicketMsg,
     TicketActionMsg,
     UpdateTicketMsg,
@@ -34,6 +35,11 @@ export class TicketsController {
         return this.tickets.confirm(msg);
     }
     
+    @MessagePattern(TICKET_CMD.CONFIRM)
+    resolve(@Payload() msg: TicketActionMsg) {
+        return this.tickets.resolve(msg);
+    }
+    
     @MessagePattern(TICKET_CMD.FIND_ALL)
     findAll(@Payload() msg: FindTicketMsg) {
         return this.tickets.findAll(msg);
@@ -42,6 +48,11 @@ export class TicketsController {
     @MessagePattern(TICKET_CMD.FIND_BY_ID)
     findById(@Payload() id: number) {
         return this.tickets.findById(id);
+    }
+
+    @MessagePattern(TICKET_CMD.FIND_HISTORY_BY_DEVICE)
+    findHistoryByDevice(@Payload() msg: FindDeviceHistoryMsg) {
+        return this.tickets.findHistoryByDevice(msg);
     }
     
     // @MessagePattern(TICKET_CMD.STATS)

@@ -59,7 +59,7 @@ export class TicketsController {
         );
     }
     
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
@@ -67,6 +67,19 @@ export class TicketsController {
     ) {
         return this.bus.send<TicketView, TicketActionMsg>(
             TICKET_CMD.CONFIRM, {
+                id, actor
+            }
+        );
+    }
+    
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Patch(':id/resolve')
+    resolve(
+        @Param('id', ParseIntPipe) id: number,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<TicketView, TicketActionMsg>(
+            TICKET_CMD.RESOLVE, {
                 id, actor
             }
         );

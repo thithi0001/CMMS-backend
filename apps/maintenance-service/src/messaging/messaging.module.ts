@@ -8,6 +8,8 @@ import { AssigneeEventsPublisher } from './publishers/assignee-events.publisher'
 import { DamageReportEventsPublisher } from './publishers/damage-report-events.publisher';
 import { DisposeProposalEventsPublisher } from './publishers/dispose-proposal-events.publisher';
 import { TaskProposalEventsPublisher } from './publishers/task-proposal-events.publisher';
+import { UserEmployeesClient } from './clients/user-employees.client';
+import { TicketEventsPublisher } from './publishers/tickets-events.publisher';
 
 @Global()
 @Module({
@@ -19,6 +21,24 @@ import { TaskProposalEventsPublisher } from './publishers/task-proposal-events.p
                 busClientOptions(config.getOrThrow<string>('RABBITMQ_URL')),
         }]),
     ],
-    providers: [TaskEventsPublisher, AcceptanceEventsPublisher, AssigneeEventsPublisher, DamageReportEventsPublisher, DisposeProposalEventsPublisher, TaskProposalEventsPublisher],
-    exports: [TaskEventsPublisher, AcceptanceEventsPublisher, AssigneeEventsPublisher, DamageReportEventsPublisher, DisposeProposalEventsPublisher, TaskProposalEventsPublisher],
+    providers: [
+        TaskEventsPublisher, 
+        AcceptanceEventsPublisher, 
+        AssigneeEventsPublisher, 
+        DamageReportEventsPublisher, 
+        DisposeProposalEventsPublisher, 
+        TaskProposalEventsPublisher,
+        TicketEventsPublisher,
+        UserEmployeesClient,
+    ],
+    exports: [
+        TaskEventsPublisher, 
+        AcceptanceEventsPublisher, 
+        AssigneeEventsPublisher, 
+        DamageReportEventsPublisher, 
+        DisposeProposalEventsPublisher, 
+        TaskProposalEventsPublisher,
+        TicketEventsPublisher,
+        UserEmployeesClient,
+    ],
 }) export class MessagingModule {}

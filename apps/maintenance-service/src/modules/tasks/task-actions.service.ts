@@ -1,8 +1,7 @@
 import {
-    BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException
+    ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import { 
-    Role, Paginated, TaskView,
     AttachToTaskMsg,
     TaskStage,
 } from '@app/shared';
@@ -10,75 +9,148 @@ import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publ
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTaskView } from '../views.mapper';
-import { TasksService } from './tasks.service';
-import { TicketsService } from '../tickets/tickets.service';
 
 @Injectable()
 export class TaskActionsService {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly tasksService: TasksService,
-        private readonly ticketsService: TicketsService,
         private readonly events: TaskEventsPublisher,
     ) {}
 
-    async attachTicket({ id, attachmentId, actor }: AttachToTaskMsg) {
-        if (actor.roleCode !== Role.MANAGER)
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        const task = await this.tasksService.findById(id);
-        if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
-            throw new ForbiddenException('Forbid to attach ticket to this task');
-        if (actor.employeeId !== task.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+    private readonly taskInclude = {
+        task_ticket: { select: { ticket_id: true }},
+        task_device: { select: { device_id: true }},
+    } satisfies Prisma.tasksInclude;
 
-        const ticket = await this.ticketsService.findById(attachmentId);
-        // 1 task đã có ticket thì không được gắn thêm ticket
-        // 1 ticket không được gắn cho 1 task có CONFIRMED, IN_PROGRESS, DONE, PASS, FAIL,
-        // 1 ticket đã gắn cho 1 task đã PASS thì không được gắn cho task khác
-        
-        await this.prisma.$transaction(async tx => {
-            const taskTicket = await tx.task_ticket.create({
-                data: {
-                    id: task.id,
-                    ticket_id: ticket.id,
-                },
-                include: { tickets: { select: { device_id: true }}},
+    async attachTicket({ id, data, actor }: AttachToTaskMsg) {
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const task = await tx.tasks.findUnique({
+                where: { id }, include: this.taskInclude,
             });
-            if (taskTicket) {
-                const taskDevice = await tx.task_device.create({
-                    data: {
-                        id: task.id,
-                        device_id: taskTicket.tickets.device_id,
-                    },
-                });
-                if (!taskDevice)
-                    throw new ConflictException('Cannot attach device to task');
-            } else throw new ConflictException('Cannot attach ticket to task');
-            this.events.ticketAttached(task, attachmentId, actor.sub);
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            // task đã có ticket hoặc device thì không được attach thêm 
+            if (task.task_ticket || task.task_device)
+                throw new ConflictException('Task already has an attachment');
+            // chỉ được attach cho 1 task TODO hoặc CANCELLED
+            if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
+                throw new ForbiddenException(`Forbid to attach to a ${task.stage} task`);
+
+            const tickets = await tx.$queryRaw<{
+                is_confirmed: boolean;
+                is_resolved: boolean;
+                device_id: number;
+            }[]>`
+                WITH locked_ticket AS MATERIALIZED (
+                    SELECT device_id, is_confirmed, is_resolved
+                    FROM tickets
+                    WHERE id = ${data.attachmentId}
+                    FOR UPDATE
+                ),
+                device_lock AS MATERIALIZED (
+                    SELECT pg_advisory_xact_lock(1, device_id)
+                    FROM locked_ticket
+                )
+                SELECT locked.device_id, locked.is_confirmed, locked.is_resolved
+                FROM locked_ticket AS locked
+                CROSS JOIN device_lock
+            `;
+            const ticket = tickets[0];
+            if (!ticket) throw new NotFoundException('Ticket not found');
+            // ticket chưa được confirmed thì không được attach
+            if (!ticket.is_confirmed) throw new ConflictException('Ticket must be confirmed first');
+            // ticket đã được resolved thì không được attach
+            if (ticket.is_resolved) throw new ConflictException('Ticket has been resolved');
+            
+            const attachedTask = await tx.tasks.findFirst({
+                where: {
+                    stage: { in: [TaskStage.TODO, TaskStage.CANCELLED] },
+                    OR: [
+                        { task_ticket: { ticket_id: data.attachmentId } },
+                        { task_device: { device_id: ticket.device_id } },
+                        { task_ticket: { tickets: { device_id: ticket.device_id } } },
+                    ],
+                },
+                select: { id: true },
+            });
+            if (attachedTask)
+                throw new ConflictException('Ticket or device has been attached to another task');
+
+            await tx.task_ticket.create({
+                data: { id, ticket_id: data.attachmentId },
+            });
+            await tx.task_device.create({
+                data: { id, device_id: ticket.device_id },
+            });
+            
+            return {
+                ...task,
+                task_ticket: { ticket_id: data.attachmentId },
+                task_device: { device_id: ticket.device_id },
+            };
         });
+
+        const view = toTaskView(result);
+        this.events.ticketAttached(view, data.attachmentId, actor.sub);
+        return view;
     }
 
-    async attachDevice({ id, attachmentId, actor }: AttachToTaskMsg) {
-        if (actor.roleCode !== Role.MANAGER)
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        const task = await this.tasksService.findById(id);
-        if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
-            throw new ForbiddenException('Forbid to attach ticket to this task');
-        if (actor.employeeId !== task.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+    async attachDevice({ id, data, actor }: AttachToTaskMsg) {
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                WITH device_lock AS MATERIALIZED (
+                    SELECT pg_advisory_xact_lock(1, ${data.attachmentId})
+                )
+                SELECT task.id
+                FROM tasks AS task
+                CROSS JOIN device_lock
+                WHERE task.id = ${id}
+                FOR UPDATE OF task
+            `;
+            const task = await tx.tasks.findUnique({
+                where: { id }, include: this.taskInclude,
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            // task đã có device thì không được attach thêm 
+            if (task.task_ticket || task.task_device)
+                throw new ConflictException('Task already has an attachment');
+            // chỉ được attach cho 1 task TODO hoặc CANCELLED
+            if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
+                throw new ForbiddenException(`Forbid to attach to a ${task.stage} task`);
+            
+            const attachedTask = await tx.tasks.findFirst({
+                where: {
+                    stage: { in: [TaskStage.TODO, TaskStage.CANCELLED] },
+                    OR: [
+                        { task_device: { device_id: data.attachmentId } },
+                        { task_ticket: { tickets: { device_id: data.attachmentId } } },
+                    ],
+                },
+                select: { id: true },
+            });
+            if (attachedTask)
+                throw new ConflictException('Device has been attached to another task');
 
-        // 1 task đã có device thì không được gắn thêm device
-        // 1 device không được gắn cho 1 task có CONFIRMED, IN_PROGRESS, DONE, PASS, FAIL,
-        
-        const taskDevice = await this.prisma.task_device.create({
-            data: {
-                id: task.id,
-                device_id: attachmentId,
-            },
+            await tx.task_device.create({
+                data: { id, device_id: data.attachmentId },
+            });
+            
+            return {
+                ...task,
+                task_device: { device_id: data.attachmentId },
+            };
         });
-        if (!taskDevice)
-            throw new ConflictException('Cannot attach device to task');
-        this.events.deviceAttached(task, attachmentId, actor.sub);
 
+        const view = toTaskView(result);
+        this.events.ticketAttached(view, data.attachmentId, actor.sub);
+        return view;    
     }
 }

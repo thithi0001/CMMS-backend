@@ -18,12 +18,16 @@ import type {
 } from '../prisma/generated/client';
 
 type TaskWithDevice = Prisma.tasksGetPayload<{
-    include: { task_device: { select: { device_id: true }}};
+    include: { 
+        task_ticket: { select: { ticket_id: true }},
+        task_device: { select: { device_id: true }},
+    };
 }>;
 export function toTaskView(task: TaskWithDevice): TaskView {
     return {
         id: task.id,
         creatorId: task.creator_id,
+        ticketId: task.task_ticket?.ticket_id,
         deviceId: task.task_device?.device_id,
         tag: task.tag as TaskTag,
         stage: task.stage as TaskStage,
@@ -47,6 +51,7 @@ export function toTicketView(ticket: tickets): TicketView {
         isConfirmed: ticket.is_confirmed,
         priority: ticket.priority as Priority,
         description: ticket.description,
+        isResolved: ticket.is_resolved,
         imgUrl: ticket.img_url,
         createdAt: ticket.created_at?.toISOString(),
         updatedAt: ticket.updated_at?.toISOString(),
@@ -61,6 +66,7 @@ export function toAcceptanceView(acceptance: acceptance_reports): AcceptanceView
         content: acceptance.content || "",
         review: acceptance.review || "",
         status: acceptance.status as AcceptanceStatus,
+        approver_id: acceptance.approver_id,
         approvedAt: acceptance.approved_at?.toISOString(),
         createdAt: acceptance.created_at?.toISOString(),
         updatedAt: acceptance.updated_at?.toISOString(),
@@ -112,7 +118,6 @@ export function toTaskProposalView(d: task_proposals): TaskProposalView {
         creatorId: d.creator_id,
         taskId: d.task_id,
         content: d.content,
-        managerReview: d.manager_review,
         status: d.status as ProposalStatus,
         approvedAt: d.approved_at?.toISOString(),
         createdAt: d.created_at?.toISOString(),
