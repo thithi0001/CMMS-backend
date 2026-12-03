@@ -90,7 +90,8 @@ export class TicketsService {
     }
 
     async create({ dto, actor }: CreateTicketMsg): Promise<TicketView> {
-        // xét device có tồn tại và quyền sử dụng của actor 
+        // xét device có tồn tại và quyền sử dụng của actor
+        // nếu thiết bị đã được báo hư thì không được báo nữa 
         const ticket = await this.prisma.tickets.create({
             data: {
                 creator_id: actor.employeeId,
