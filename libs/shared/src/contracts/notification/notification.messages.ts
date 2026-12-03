@@ -1,7 +1,27 @@
-import { JwtPayload } from "@app/shared/types/jwt-payload";
-import { CreateNotificationDto, FindNotificationQueryDto } from "./notification.dto";
+import type { ListNotificationsQueryDto } from './notification.dto';
+import type { NotificationTag } from './notification.enums';
 
-export interface CreateNotificationMsg { dto: CreateNotificationDto, actor: JwtPayload }
-export interface FindNotificationMsg { q: FindNotificationQueryDto, actor: JwtPayload }
-export interface NotificationActionMsg { id: number, actor: JwtPayload }
-export interface FindOneNotificationMsg extends NotificationActionMsg {}
+export interface FindMyNotificationsMsg {
+    userId: number;
+    query: ListNotificationsQueryDto;
+}
+
+export interface UnreadCountMsg {
+    userId: number;
+}
+
+export interface MarkReadMsg {
+    id: number;
+    userId: number;
+}
+
+export interface MarkAllReadMsg {
+    userId: number;
+    tag?: NotificationTag;
+}
+
+export interface FindSinceMsg {
+    userId: number;
+    afterId: number;
+    limit: number;
+}

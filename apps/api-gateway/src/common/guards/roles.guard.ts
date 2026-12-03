@@ -10,6 +10,8 @@ export class RolesGuard implements CanActivate {
     ) {}
 
     canActivate(context: ExecutionContext): boolean {
+        if (context.getType() !== 'http') return true;
+
         const roles = this.reflector.getAllAndOverride<Role[]>(
             ROLES_KEY, [
                 context.getHandler(),

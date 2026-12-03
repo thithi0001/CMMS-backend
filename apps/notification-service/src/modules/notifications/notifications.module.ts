@@ -3,7 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { ClientsModule } from '@nestjs/microservices';
 import { BUS_CLIENT, busClientOptions } from '@app/shared';
 import { NotificationEventsPublisher } from '../../messaging/notification-events.publisher';
+import { NotificationsController } from './notifications.controller';
 import { NotificationDispatcherService } from './notification-dispatcher.service';
+import { NotificationsService } from './notifications.service';
 
 @Module({
     imports: [
@@ -14,7 +16,16 @@ import { NotificationDispatcherService } from './notification-dispatcher.service
                 busClientOptions(config.getOrThrow<string>('RABBITMQ_URL')),
         }]),
     ],
-    providers: [NotificationDispatcherService, NotificationEventsPublisher],
-    exports: [NotificationDispatcherService, NotificationEventsPublisher],
+    controllers: [NotificationsController],
+    providers: [
+        NotificationDispatcherService, 
+        NotificationEventsPublisher, 
+        NotificationsService
+    ],
+    exports: [
+        NotificationDispatcherService, 
+        NotificationEventsPublisher, 
+        NotificationsService
+    ],
 })
 export class NotificationsModule {}

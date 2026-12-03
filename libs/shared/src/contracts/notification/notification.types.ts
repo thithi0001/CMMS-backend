@@ -16,3 +16,13 @@ export interface NotificationView extends NotificationBase {
     isRead: boolean;
     readAt: string | null;
 }
+
+export interface CursorPage<T> {
+    items: T[];
+    nextCursor: number | null;
+}
+
+export interface MarkReadResult {
+    updated: number;
+    unreadCount: number;
+}

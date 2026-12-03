@@ -4,7 +4,9 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { map, Observable } from 'rxjs';
+import { RAW_RESPONSE_KEY } from '../decorators/raw-response.decorator';
 
 export interface ApiSuccessResponse<T> {
   success: true;
@@ -15,11 +17,19 @@ export interface ApiSuccessResponse<T> {
 }
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<T, ApiSuccessResponse<T>> {
+export class ResponseInterceptor<T> implements NestInterceptor<T, ApiSuccessResponse<T> | T> {
+  constructor(private readonly reflector: Reflector) {}
+
   intercept(
-    _context: ExecutionContext,
+    context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiSuccessResponse<T>> {
+  ): Observable<ApiSuccessResponse<T> | T> {
+    const rawResponse = this.reflector.getAllAndOverride<boolean>(
+      RAW_RESPONSE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (rawResponse) return next.handle();
+
     return next.handle().pipe(
       map((data) => ({
         success: true as const,
