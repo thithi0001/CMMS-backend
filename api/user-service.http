@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000/api
-@username = 
-@password = 
+@username = nv001
+@password = 12345678
 @accessToken = {{login.response.body.$.data.accessToken}}
 @refreshToken = {{login.response.body.$.data.refreshToken}}
 @userId = {{createUser.response.body.$.data.id}}
@@ -70,11 +70,11 @@ Content-Type: application/json
 }
 
 ### Users: get by ID
-GET {{baseUrl}}/users/{{userId}}
+GET {{baseUrl}}/users/12
 Authorization: Bearer {{accessToken}}
 
 ### Users: change role (ADMIN)
-PATCH {{baseUrl}}/users/{{userId}}/role
+PATCH {{baseUrl}}/users/12/role
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -84,9 +84,9 @@ Content-Type: application/json
 
 ### Users: deactivate (ADMIN)
 # Run after creating the test user.
-DELETE {{baseUrl}}/users/{{userId}}
+DELETE {{baseUrl}}/users/12
 Authorization: Bearer {{accessToken}}
 
 ### Employees: list
-GET {{baseUrl}}/employees
+GET {{baseUrl}}/employees?limit=10
 Authorization: Bearer {{accessToken}}

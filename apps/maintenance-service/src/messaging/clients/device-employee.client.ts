@@ -15,12 +15,12 @@ export class DeviceEmployeeClient {
         this.timeoutMs = Number(config.get('RPC_TIMEOUT_MS', 10000));
     }
 
-    async (): Promise<any> {
-        return sendRpcRequest<DeviceEmployeeView, number>(
-            this.client,
-            DEVICE_EMPLOYEE_CMD.,
-            ,
-            this.timeoutMs,
-        );
-    }
+    // async (): Promise<any> {
+    //     return sendRpcRequest<DeviceEmployeeView, number>(
+    //         this.client,
+    //         DEVICE_EMPLOYEE_CMD.,
+    //         ,
+    //         this.timeoutMs,
+    //     );
+    // }
 }
