@@ -378,7 +378,7 @@ export class TasksService {
             throw new UnauthorizedException('Unauthorized to perform this action');
         if (task.stage !== TaskStage.CANCELLED)
             throw new ForbiddenException('Can only reopen a CANCELLED task');
-
+        // phải kiểm tra device của task có đang trong task khác đang thực hiện không
         return this.changeStage(
             task.stage, 
             { 

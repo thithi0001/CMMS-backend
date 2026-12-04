@@ -6,6 +6,7 @@ import {
 } from 'class-validator';
 import { FindQueryDto } from '@app/shared/types/find-query';
 import { TaskStage, TaskTag, Priority, AcceptanceStatus, ProposalStatus } from './maintenance.enums';
+import { DeviceState } from '../device';
 
 export class CreateTaskDto {
     @IsString() title!: string;
@@ -25,6 +26,7 @@ export class UpdateTaskDto {
 
 export class ChangeTaskStageDto {
     @IsIn(Object.values(TaskStage)) newStage!: TaskStage;
+    @IsOptional() @IsIn(Object.values(DeviceState)) deviceNewState?: DeviceState;
 }
 
 export class AttachToTaskDto {
