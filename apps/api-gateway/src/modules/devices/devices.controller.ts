@@ -2,13 +2,14 @@ import {
     Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
-    ChangeDeviceStateDto,
     ChangeDeviceStateMsg,
     ConfirmDeviceImageMsg,
     CreateDeviceMsg,
+    DeviceHistoryView,
     DeviceImageUploadTicket,
     DeviceImageView,
     DeviceView,
+    GetDeviceStateHistoryMsg,
     JwtPayload,
     Paginated,
     RemoveDeviceImageMsg,
@@ -16,6 +17,8 @@ import type {
     UpdateDeviceMsg,
 } from '@app/shared';
 import {
+    GetDeviceStateHistoryDto,
+    ChangeDeviceStateDto,
     CreateDeviceDto,
     DEVICE_CMD,
     FindDeviceQueryDto,
@@ -45,6 +48,17 @@ export class DevicesController {
             DEVICE_CMD.FIND_BY_ID,
             id,
         );
+    }
+
+    @Get(':id/state-history')
+    getDeviceStateHistory(
+        @Param('id', ParseIntPipe) id: number,
+        @Query() query: GetDeviceStateHistoryDto,
+    ) {
+        return this.bus.send<DeviceHistoryView, GetDeviceStateHistoryMsg>(
+            DEVICE_CMD.GET_STATE_HISTORY, 
+            { id, q: query },
+        )
     }
 
     @Roles(Role.ADMIN, Role.MANAGER)

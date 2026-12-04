@@ -20,7 +20,8 @@ import {
     FindDisposeDeviceQueryDto,
     FindRetrieveDeviceQueryDto,
     FindDeviceEmployeeQueryDto,
-    ChangeDeviceStateDto, 
+    ChangeDeviceStateDto,
+    GetDeviceStateHistoryDto, 
 } from './device.dto';
 import { DeviceState } from "./device.enums";
 import { RequestUploadDto } from "../storage";
@@ -39,6 +40,7 @@ export interface DeleteDeviceSourceMsg { id: number, actor: JwtPayload }
 export interface CreateDeviceMsg { dto: CreateDeviceDto, actor: JwtPayload }
 export interface UpdateDeviceMsg { id: number, data: UpdateDeviceDto, actor: JwtPayload }
 export interface ChangeDeviceStateMsg { id: number, data: ChangeDeviceStateDto, actor: JwtPayload }
+export interface GetDeviceStateHistoryMsg { id: number, q: GetDeviceStateHistoryDto }
 export interface RequestDeviceImageUploadMsg { id: number; dto: RequestUploadDto; actor: JwtPayload }
 export interface ConfirmDeviceImageMsg { id: number; imageId: number; actor: JwtPayload }
 export interface RemoveDeviceImageMsg { id: number; imageId: number; actor: JwtPayload }

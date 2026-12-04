@@ -149,9 +149,7 @@ export class FindDeviceQueryDto extends FindQueryDto {
     @IsOptional() @IsIn(Object.values(DeviceState)) state?: DeviceState;
 }
 
-export class FindDeviceHistoryDto extends FindQueryDto {
-    @IsNotEmpty() @IsInt() @Min(1) deviceId!: number;
-}
+export class GetDeviceStateHistoryDto extends FindQueryDto {}
 
 export class CreateAssignDeviceDto {
     @IsNotEmpty() @IsInt() @Min(1) categoryId!: number;

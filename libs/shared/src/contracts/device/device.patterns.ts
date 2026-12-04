@@ -32,6 +32,7 @@ export const DEVICE_CMD = {
     FIND_ALL: 'cmd.device.find_all',
     FIND_BY_ID: 'cmd.device.find_by_id',
     CHANGE_STATE: 'cmd.device.change_state',
+    GET_STATE_HISTORY: 'cmd.device.get_usage_history',
     REQUEST_IMAGE_UPLOAD: 'cmd.device.request_image_upload',
     CONFIRM_IMAGE_UPLOAD: 'cmd.device.confirm_image_upload',
     REMOVE_IMAGE: 'cmd.device.remove_image',

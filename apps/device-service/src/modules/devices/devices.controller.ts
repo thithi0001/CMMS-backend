@@ -5,6 +5,7 @@ import type {
     ChangeDeviceStateMsg,
     ConfirmDeviceImageMsg,
     CreateDeviceMsg,
+    GetDeviceStateHistoryMsg,
     RemoveDeviceImageMsg,
     RequestDeviceImageUploadMsg,
     UpdateDeviceMsg,
@@ -38,6 +39,11 @@ export class DevicesController {
     @MessagePattern(DEVICE_CMD.FIND_BY_ID)
     findById(@Payload() id: number) {
         return this.devices.findById(id);
+    }
+
+    @MessagePattern(DEVICE_CMD.GET_STATE_HISTORY)
+    getDeviceStateHistory(@Payload() msg: GetDeviceStateHistoryMsg) {
+        return this.devices.getDeviceStateHistory(msg);
     }
 
     @MessagePattern(DEVICE_CMD.REQUEST_IMAGE_UPLOAD)
