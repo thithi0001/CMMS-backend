@@ -9,18 +9,20 @@ import {
     UpdateTicketMsg,
     TicketActionMsg,
     TaskStage,
+    FindDeviceHistoryMsg
 } from '@app/shared';
-import type { FindDeviceHistoryMsg, FindTicketQueryDto } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTicketView } from '../views.mapper';
+import { DevicesClient } from '../../messaging/clients/devices.client';
 
 @Injectable()
 export class TicketsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: TicketEventsPublisher,
+        private readonly devices: DevicesClient,
     ) {}
 
     async findById(id: number): Promise<TicketView> {
@@ -90,8 +92,19 @@ export class TicketsService {
     }
 
     async create({ dto, actor }: CreateTicketMsg): Promise<TicketView> {
-        // xét device có tồn tại và quyền sử dụng của actor
-        // nếu thiết bị đã được báo hư thì không được báo nữa 
+        const device = await this.devices.findDeviceById(dto.deviceId);
+        if (device.currentUsage && device.currentUsage.employeeId !== actor.employeeId)
+            throw new ForbiddenException('You do not have permission to create ticket on this device');
+
+        const existed = await this.prisma.tickets.findFirst({
+            where: {
+                device_id: dto.deviceId,
+                is_resolved: false,
+            },
+            select: { id: true },
+        });
+        if (existed) throw new ConflictException('Device is currently in another ticket that has not been resolved yet');
+
         const ticket = await this.prisma.tickets.create({
             data: {
                 creator_id: actor.employeeId,

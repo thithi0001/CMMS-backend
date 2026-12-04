@@ -10,6 +10,7 @@ import { DisposeProposalEventsPublisher } from './publishers/dispose-proposal-ev
 import { TaskProposalEventsPublisher } from './publishers/task-proposal-events.publisher';
 import { UserEmployeesClient } from './clients/user-employees.client';
 import { TicketEventsPublisher } from './publishers/tickets-events.publisher';
+import { DevicesClient } from './clients/devices.client';
 
 @Global()
 @Module({
@@ -30,6 +31,7 @@ import { TicketEventsPublisher } from './publishers/tickets-events.publisher';
         TaskProposalEventsPublisher,
         TicketEventsPublisher,
         UserEmployeesClient,
+        DevicesClient
     ],
     exports: [
         TaskEventsPublisher, 
@@ -40,5 +42,6 @@ import { TicketEventsPublisher } from './publishers/tickets-events.publisher';
         TaskProposalEventsPublisher,
         TicketEventsPublisher,
         UserEmployeesClient,
+        DevicesClient,
     ],
 }) export class MessagingModule {}
