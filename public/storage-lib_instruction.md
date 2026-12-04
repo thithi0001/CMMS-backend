@@ -1,13 +1,13 @@
 # Hướng dẫn dựng `libs/storage`: lưu file và hình ảnh
 
-Thay vì một service riêng cho file, dự án dùng **một thư viện hạ tầng `libs/storage`**. Service nào cần lưu file (ảnh thiết bị ở `device-service`, tài liệu ở `ai-assistant-service`, ảnh phiếu bảo trì, avatar...) thì **import thư viện này và tự sở hữu file của mình**:
+Thay vì một service riêng cho file, dự án dùng **một thư viện hạ tầng `libs/storage`**. `device-service`, `inventory-service` và `ai-assistant-service` hiện đã dùng thư viện này để lưu ảnh thiết bị, ảnh vật tư và tài liệu; ảnh phiếu bảo trì/avatar mới chỉ có policy, chưa có route nghiệp vụ.
 
 - File nằm trong một **bucket object storage private** (khuyến nghị Cloudflare R2, tương thích API S3).
 - Mỗi service có **bảng riêng** lưu thông tin file của nó (vị trí trong bucket, tên gốc, loại, kích thước, trạng thái) và **route riêng** để xin upload, xác nhận, xem. Không có service trung gian.
 - Client **upload/tải trực tiếp lên/xuống bucket bằng URL có chữ ký, hết hạn sau vài phút**. Byte của file **không đi qua gateway hay RabbitMQ**.
 
 > Điều kiện: đã làm xong **mục 9 "Khởi tạo nền"** trong `folder_structure.md`; `user-service` và `api-gateway` chạy được; có tài khoản Cloudflare (hoặc nhà cung cấp S3-compatible khác).
-> Làm tài liệu này **trước** khi thêm ảnh cho `device-service` và trước `ai-assistant-service`, vì hai service đó dùng thư viện này.
+> Thư viện đã được tích hợp vào `device-service`, `inventory-service` và `ai-assistant-service`; hướng dẫn dưới đây ghi rõ phần đang chạy và phần mẫu có thể tái sử dụng.
 
 ---
 
@@ -20,7 +20,7 @@ Thay vì một service riêng cho file, dự án dùng **một thư viện hạ 
 | Kết nối bucket, tạo URL upload/tải có chữ ký | Bảng file của riêng mình (`device_images`, `documents`...) |
 | Kiểm tra loại file, kích thước, **định dạng thật** (đọc byte đầu) | Route xin upload / xác nhận / xem / xóa |
 | Chính sách theo loại file (`purpose`) | Quyền ai được làm gì (qua `@Roles` ở gateway và kiểm tra trong service) |
-| Tạo key trong bucket, đọc và xóa object | Dọn bản ghi `UPLOADING` quá hạn, xóa file khi xóa đối tượng cha |
+| Tạo key trong bucket, đọc và xóa object | Dọn bản ghi `uploading` quá hạn, xóa file khi xóa đối tượng cha |
 
 Hợp đồng dùng chung giữa gateway và service (DTO xin upload, kiểu `UploadTicket`, `DownloadUrl`) nằm trong `libs/shared/src/contracts/storage/`. **Mã S3 SDK chỉ nằm trong `libs/storage`**, gateway không import nó.
 
@@ -30,14 +30,14 @@ Hợp đồng dùng chung giữa gateway và service (DTO xin upload, kiểu `Up
 UPLOAD
 1. Client ─► Gateway ─► device-service   POST /devices/:id/images/upload-url {fileName, mimeType, sizeBytes}
               device-service: storage.createUpload() kiểm tra loại + kích thước,
-              tạo bản ghi device_images (UPLOADING), trả { imageId, uploadUrl (PUT), headers, expiresAt }
+              tạo bản ghi device_images (`uploading`), trả { imageId, uploadUrl (PUT), headers, expiresAt }
 2. Client ───────PUT file──────────────────────────────► Bucket        (không qua backend)
 3. Client ─► Gateway ─► device-service   POST /devices/:id/images/:imageId/confirm
               device-service: storage.verifyUpload() kiểm tra file có thật, đúng kích thước,
-              đúng "chữ ký" định dạng → bản ghi READY (sai thì xóa file + bản ghi)
+              đúng "chữ ký" định dạng → bản ghi `ready` (sai thì xóa file + bản ghi)
 
 HIỂN THỊ
-4. Client ─► Gateway ─► device-service   GET /devices/:id   → { ..., images: [{ id, url, expiresAt, isPrimary }] }
+4. Client ─► Gateway ─► device-service   GET /devices/:id   → { ..., images: [{ id, url, expiresAt }] }
    Client: <img src={url}>   (tải trực tiếp từ bucket; URL hết hạn sau ~10 phút)
 ```
 
@@ -49,8 +49,9 @@ Chính sách nằm trong `libs/storage` (mime + kích thước tối đa). **Quy
 |---|---|---|---|
 | `ai-document` | pdf, docx, txt | 20 MB | `ai-assistant-service` |
 | `device-image` | jpeg, png, webp | 5 MB | `device-service` |
-| `ticket-image` | jpeg, png, webp | 5 MB | `maintenance-service` (khi cần) |
-| `user-avatar` | jpeg, png, webp | 2 MB | `user-service` (khi cần) |
+| `item-image` | jpeg, png, webp | 5 MB | `inventory-service` |
+| `ticket-image` | jpeg, png, webp | 5 MB | policy có sẵn; chưa có route `maintenance-service` |
+| `user-avatar` | jpeg, png, webp | 2 MB | policy có sẵn; chưa có route `user-service` |
 
 Thêm loại mới = thêm một dòng vào `FILE_PURPOSES` và `STORAGE_POLICIES`.
 
@@ -61,7 +62,7 @@ Thêm loại mới = thêm một dòng vào `FILE_PURPOSES` và `STORAGE_POLICIE
 - **File và bản ghi thuộc cùng một service** nên vòng đời đơn giản: xóa đối tượng thì xóa file cùng lúc, không có trạng thái "đã gắn/chưa gắn" như một service file riêng.
 - **Service không lưu URL**, chỉ lưu `objectKey`. URL được tạo lúc trả response (tính cục bộ, không gọi mạng) và hết hạn sau vài phút.
 - Một bucket, tách theo tiền tố key `<purpose>/<năm>/<uuid>.<đuôi>`. Tên file gốc **không** dùng làm key.
-- Bản ghi `UPLOADING` mà client bỏ dở sẽ được dọn bằng job định kỳ **trong chính service đó** (mẫu ở mục 6.5).
+- Bản ghi `uploading` mà client bỏ dở sẽ được dọn bằng job định kỳ **trong chính service đó** (mục 6.5).
 
 ---
 
@@ -89,9 +90,7 @@ Khi triển khai thật, thêm domain frontend vào `AllowedOrigins`. Nếu dùn
 
 ### 1.2 Package
 
-```bash
-npm i @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
-```
+`@aws-sdk/client-s3` và `@aws-sdk/s3-request-presigner` đã có trong `package.json`/lockfile. Khi clone mới, dùng `npm ci`; chỉ cài lại nếu dependency bị thiếu.
 
 Nên dùng bản SDK mới (code dùng hai tùy chọn checksum chỉ có ở các bản gần đây, xem mục 4.5).
 
@@ -117,27 +116,19 @@ Lưu ý: vì nằm ở `.env` gốc nên **mọi container** (kể cả service 
 
 ## 2. Cập nhật phần nền
 
-**a. Tạo thư viện** (cạnh `libs/shared`):
+**a. Thư viện đã được tạo** tại `libs/storage` (cạnh `libs/shared`); không chạy lại generator trong repo hiện tại.
 
-```bash
-nest g lib storage --no-spec          # khi hỏi prefix, nhấn Enter → alias '@app/storage'
-```
-
-Lệnh này sinh `libs/storage/src/{index.ts, storage.module.ts, storage.service.ts}` và thêm alias `@app/storage` vào `tsconfig.json` + `nest-cli.json`. Các file sinh sẵn sẽ được **ghi đè** ở mục 4. Kiểm tra `tsconfig.json` có `"@app/storage": ["libs/storage/src"]` và `"@app/storage/*": ["libs/storage/src/*"]` trong `paths`.
+Alias `@app/storage` đã được cấu hình trong workspace; các file hiện có được liệt kê ở mục 4.
 
 **b. Không cần** thêm `QUEUES`/`SERVICES`, không đổi `docker-compose.yml`, không thêm database, không thêm kết nối RabbitMQ. Dockerfile build thư viện cùng app như `libs/shared`.
 
-**c. Cập nhật `folder_structure.md`** (hiện chưa nhắc tới thư viện này):
-- Cây thư mục: thêm `libs/storage/` (`storage.module.ts`, `storage.service.ts`, `file-policies.ts`, `file-signature.ts`, `upload-rejected.exception.ts`) và `libs/shared/src/contracts/storage/`.
-- Mục 7 (Environment): thêm các biến `S3_*` vào `.env` gốc.
-- Mục 4, bảng "Shared: nên và không nên": ghi rõ `libs/storage` là thư viện hạ tầng tách khỏi `shared`, không chứa nghiệp vụ.
-- Mục 6 (ai-assistant): đổi luồng upload sang "xin URL → PUT lên bucket → confirm" thay cho gửi base64 qua RabbitMQ; bỏ `MAX_UPLOAD_MB`.
+**c. `folder_structure.md`** đã liệt kê `libs/storage`, contract storage và các biến `S3_*`; giữ các mục này đồng bộ khi thêm service/loại file mới.
 
 ---
 
 ## 3. Contract trong shared
 
-Tạo `libs/shared/src/contracts/storage/` gồm 3 file (import tương đối trong `libs/shared`).
+Contract hiện có trong `libs/shared/src/contracts/storage/` gồm 3 file (import tương đối trong `libs/shared`).
 
 `storage.dto.ts`
 
@@ -337,7 +328,7 @@ export class StorageService implements OnApplicationBootstrap {
   // ---------- Upload ----------
   /**
    * Kiểm tra yêu cầu upload theo chính sách của `purpose`, sinh key và URL PUT có chữ ký.
-   * Service tự lưu `objectKey` vào bảng của mình (trạng thái UPLOADING).
+   * Service tự lưu `objectKey` vào bảng của mình (trạng thái `uploading`).
    */
   async createUpload(p: {
     purpose: FilePurpose;
@@ -483,14 +474,14 @@ Về hai tùy chọn checksum trong constructor: các bản SDK mới tự thêm
 
 Mỗi service có file làm đúng **bốn việc**, mọi thứ còn lại là nghiệp vụ của chính nó:
 
-1. **Xin upload**: `storage.createUpload()` → lưu bản ghi `UPLOADING` kèm `objectKey` → trả `{ id, ...ticket }`.
-2. **Xác nhận**: `storage.verifyUpload()` → bản ghi `READY` (kèm `sizeBytes` thật). Nếu ném `UploadRejectedException` thì xóa bản ghi rồi ném lại lỗi.
+1. **Xin upload**: `storage.createUpload()` → lưu bản ghi `uploading` kèm `objectKey` → trả `{ id, ...ticket }`.
+2. **Xác nhận**: `storage.verifyUpload()` → bản ghi `ready` (kèm `sizeBytes` thật). Nếu ném `UploadRejectedException` thì xóa bản ghi rồi ném lại lỗi.
 3. **Xem**: `storage.createDownloadUrl()` khi dựng response (hoặc có route riêng `.../download-url`).
 4. **Xóa**: `storage.deleteObject()` **trước**, rồi mới xóa bản ghi. Nếu xóa object lỗi thì bản ghi còn lại để thử lại, không sinh file mồ côi.
 
-Cộng thêm hai việc bảo trì: **dọn bản ghi `UPLOADING` quá hạn** (mục 6.5) và **xóa file khi xóa đối tượng cha**.
+Cộng thêm hai việc bảo trì: **dọn bản ghi `uploading` quá hạn** (mục 6.5) và **xóa file khi xóa đối tượng cha**.
 
-Schema của bảng file trong mỗi service gồm (đặt tên tùy ngữ cảnh): `id`, khóa tới đối tượng cha, `object_key` (unique), `file_name`, `mime_type`, `size_bytes`, `status` (`UPLOADING`/`READY`), `uploaded_by`, `created_at`.
+Schema của bảng file trong mỗi service gồm (đặt tên tùy ngữ cảnh): `id`, khóa tới đối tượng cha, `object_key` (unique), `file_name`, `mime_type`, `size_bytes`, `status` (`uploading`/`ready`), `uploaded_by`, `created_at`. Hai bảng ảnh đang dùng trong device/inventory lưu `size_bytes` kiểu `BigInt`.
 
 ---
 
@@ -502,8 +493,8 @@ Các schema đã pull trong dự án dùng tên model/bảng chữ thường s�
 
 ```prisma
 enum image_status {
-  UPLOADING
-  READY
+  uploading
+  ready
 }
 
 model device_images {
@@ -512,14 +503,13 @@ model device_images {
   object_key  String      @unique
   file_name   String
   mime_type   String
-  size_bytes  Int
-  status      image_status @default(UPLOADING)
-  is_primary  Boolean     @default(false)
+  size_bytes  BigInt       @default(0)
+  status      image_status @default(uploading)
   uploaded_by Int
   created_at  DateTime    @default(now())
   devices     devices     @relation(fields: [device_id], references: [id], onDelete: Cascade)
 
-  @@index([device_id])
+  @@index([device_id, status])
   @@index([status, created_at])
 }
 ```
@@ -534,15 +524,15 @@ REQUEST_IMAGE_UPLOAD: 'cmd.device.request_image_upload',
 CONFIRM_IMAGE_UPLOAD: 'cmd.device.confirm_image_upload',
 REMOVE_IMAGE: 'cmd.device.remove_image',
 
-// device.messages.ts
+// device.messages.ts (các payload thực tế dùng `id`)
 import { RequestUploadDto } from '../storage';
-export interface RequestDeviceImageUploadMsg { deviceId: number; dto: RequestUploadDto; actor: JwtPayload }
-export interface ConfirmDeviceImageMsg { deviceId: number; imageId: number; actor: JwtPayload }
-export interface RemoveDeviceImageMsg { deviceId: number; imageId: number; actor: JwtPayload }
+export interface RequestDeviceImageUploadMsg { id: number; dto: RequestUploadDto; actor: JwtPayload }
+export interface ConfirmDeviceImageMsg { id: number; imageId: number; actor: JwtPayload }
+export interface RemoveDeviceImageMsg { id: number; imageId: number; actor: JwtPayload }
 
 // device.types.ts
 import { DownloadUrl, UploadTicket } from '../storage';
-export interface DeviceImageView extends DownloadUrl { id: number; isPrimary: boolean }   // url + expiresAt + fileName + mimeType
+export interface DeviceImageView extends DownloadUrl { id: number }   // url + expiresAt + fileName + mimeType
 export interface DeviceImageUploadTicket extends UploadTicket { imageId: number }
 // và thêm vào DeviceView:
 images: DeviceImageView[];
@@ -556,16 +546,9 @@ Cần: `StorageModule` import trong `AppModule` của device-service (`import { 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FILE_PURPOSES, StorageService, UploadRejectedException } from '@app/storage';
 
-const MAX_IMAGES_PER_DEVICE = 10;
-
-async requestImageUpload({ deviceId, dto, actor }: RequestDeviceImageUploadMsg): Promise<DeviceImageUploadTicket> {
-  await this.assertDeviceExists(deviceId); // 404 nếu không có
-
-  // Đếm cả ảnh đang UPLOADING để không vượt giới hạn bằng cách xin nhiều URL
-  const count = await this.prisma.device_images.count({ where: { device_id: deviceId } });
-  if (count >= MAX_IMAGES_PER_DEVICE) {
-    throw new BadRequestException(`Mỗi thiết bị tối đa ${MAX_IMAGES_PER_DEVICE} ảnh`);
-  }
+async requestImageUpload({ id, dto, actor }: RequestDeviceImageUploadMsg): Promise<DeviceImageUploadTicket> {
+  const existed = await this.prisma.devices.findUnique({ where: { id }, select: { id: true } });
+  if (!existed) throw new NotFoundException('Device not found');
 
   const { objectKey, ticket } = await this.storage.createUpload({
     purpose: FILE_PURPOSES.DEVICE_IMAGE,
@@ -575,16 +558,17 @@ async requestImageUpload({ deviceId, dto, actor }: RequestDeviceImageUploadMsg):
   });
   const image = await this.prisma.device_images.create({
     data: {
-      device_id: deviceId, object_key: objectKey, file_name: dto.fileName, mime_type: dto.mimeType,
-      size_bytes: dto.sizeBytes, uploaded_by: actor.sub,
+      device_id: id, object_key: objectKey, file_name: dto.fileName, mime_type: dto.mimeType,
+      size_bytes: BigInt(dto.sizeBytes), uploaded_by: actor.sub,
     },
   });
   return { imageId: image.id, ...ticket };
 }
 
-async confirmImageUpload({ deviceId, imageId }: ConfirmDeviceImageMsg): Promise<DeviceImageView> {
-  const image = await this.findImageOrFail(deviceId, imageId);
-  if (image.status === 'READY') return this.toImageView(image); // idempotent
+async confirmImageUpload({ id, imageId }: ConfirmDeviceImageMsg): Promise<DeviceImageView> {
+  const image = await this.prisma.device_images.findFirst({ where: { id: imageId, device_id: id } });
+  if (!image) throw new NotFoundException('Device image not found');
+  if (image.status === 'ready') return this.toImageView(image); // idempotent
 
   let sizeBytes: number;
   try {
@@ -601,49 +585,35 @@ async confirmImageUpload({ deviceId, imageId }: ConfirmDeviceImageMsg): Promise<
     throw e;
   }
 
-  // Ảnh READY đầu tiên tự thành ảnh đại diện
-  const readyCount = await this.prisma.device_images.count({ where: { device_id: deviceId, status: 'READY' } });
   const updated = await this.prisma.device_images.update({
     where: { id: imageId },
-    data: { status: 'READY', size_bytes: sizeBytes, is_primary: readyCount === 0 },
+    data: { status: 'ready', size_bytes: BigInt(sizeBytes) },
   });
   return this.toImageView(updated);
 }
 
-async removeImage({ deviceId, imageId }: RemoveDeviceImageMsg) {
-  const image = await this.findImageOrFail(deviceId, imageId);
+async removeImage({ id, imageId }: RemoveDeviceImageMsg) {
+  const image = await this.prisma.device_images.findFirst({ where: { id: imageId, device_id: id } });
+  if (!image) throw new NotFoundException('Device image not found');
   await this.storage.deleteObject(image.object_key);          // object trước, bản ghi sau
   await this.prisma.device_images.delete({ where: { id: imageId } });
-  return { message: 'Đã gỡ ảnh' };
+  return { message: 'Device image removed' };
 }
 
-/** Dùng khi dựng DeviceView: chỉ lấy ảnh READY. Tạo URL là phép tính cục bộ, không gọi mạng. */
+/** Dùng khi dựng DeviceView: chỉ lấy ảnh ready. Tạo URL là phép tính cục bộ, không gọi mạng. */
 private async toImageView(image: device_images): Promise<DeviceImageView> {
   const dl = await this.storage.createDownloadUrl(image.object_key, {
     fileName: image.file_name,
     mimeType: image.mime_type,
   });
-  return { id: image.id, isPrimary: image.is_primary, ...dl };
+  return { id: image.id, ...dl };
 }
 
-private async findImageOrFail(deviceId: number, imageId: number) {
-  const image = await this.prisma.device_images.findFirst({ where: { id: imageId, device_id: deviceId } });
-  if (!image) throw new NotFoundException('Không tìm thấy ảnh');
-  return image;
-}
 ```
 
-**Xóa thiết bị:** xóa object của các ảnh trước, rồi xóa thiết bị (bản ghi ảnh mất theo `onDelete: Cascade`):
+**Dựng `DeviceView`:** `DevicesService` chỉ include ảnh có `status: 'ready'` rồi tạo URL tải có chữ ký cho từng ảnh. Bảng hiện tại không có `is_primary`; không có giới hạn số ảnh trong luồng upload.
 
-```ts
-async deleteDevice(id: number) {
-  const images = await this.prisma.device_images.findMany({ where: { device_id: id }, select: { object_key: true } });
-  await Promise.all(images.map((i) => this.storage.deleteObject(i.object_key))); // lỗi thì dừng, thiết bị còn nguyên
-  await this.prisma.devices.delete({ where: { id } });
-}
-```
-
-**Dựng `DeviceView`:** lấy `images` với `where: { status: 'READY' }`, sắp xếp ảnh đại diện lên đầu, rồi `Promise.all(images.map(toImageView))`. Với danh sách thiết bị, chỉ cần trả ảnh đại diện để gọn response.
+`inventory-service` dùng cùng luồng cho `item_images` với `FILE_PURPOSES.ITEM_IMAGE`; Gateway cung cấp `POST /api/items/:id/images/upload-url`, `POST /api/items/:id/images/:imageId/confirm` và `DELETE /api/items/:id/images/:imageId`.
 
 ### 6.4 Controller (service) và route gateway
 
@@ -665,34 +635,34 @@ Gateway (`devices.controller.ts`):
 ```ts
 import { ParseIntPipe } from '@nestjs/common';
 
-@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+@Roles(Role.ADMIN, Role.MANAGER)
 @Post(':id/images/upload-url')
-requestImageUpload(@Param('id', ParseIntPipe) deviceId: number, @Body() dto: RequestUploadDto, @CurrentUser() actor: JwtPayload) {
+requestImageUpload(@Param('id', ParseIntPipe) id: number, @Body() dto: RequestUploadDto, @CurrentUser() actor: JwtPayload) {
   return this.bus.send<DeviceImageUploadTicket, RequestDeviceImageUploadMsg>(
-    DEVICE_CMD.REQUEST_IMAGE_UPLOAD, { deviceId, dto, actor });
+    DEVICE_CMD.REQUEST_IMAGE_UPLOAD, { id, dto, actor });
 }
 
-@Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
+@Roles(Role.ADMIN, Role.MANAGER)
 @HttpCode(200)
 @Post(':id/images/:imageId/confirm')
-confirmImageUpload(@Param('id', ParseIntPipe) deviceId: number, @Param('imageId', ParseIntPipe) imageId: number, @CurrentUser() actor: JwtPayload) {
+confirmImageUpload(@Param('id', ParseIntPipe) id: number, @Param('imageId', ParseIntPipe) imageId: number, @CurrentUser() actor: JwtPayload) {
   return this.bus.send<DeviceImageView, ConfirmDeviceImageMsg>(
-    DEVICE_CMD.CONFIRM_IMAGE_UPLOAD, { deviceId, imageId, actor });
+    DEVICE_CMD.CONFIRM_IMAGE_UPLOAD, { id, imageId, actor });
 }
 
 @Roles(Role.ADMIN, Role.MANAGER)
 @Delete(':id/images/:imageId')
-removeImage(@Param('id', ParseIntPipe) deviceId: number, @Param('imageId', ParseIntPipe) imageId: number, @CurrentUser() actor: JwtPayload) {
+removeImage(@Param('id', ParseIntPipe) id: number, @Param('imageId', ParseIntPipe) imageId: number, @CurrentUser() actor: JwtPayload) {
   return this.bus.send<{ message: string }, RemoveDeviceImageMsg>(
-    DEVICE_CMD.REMOVE_IMAGE, { deviceId, imageId, actor });
+    DEVICE_CMD.REMOVE_IMAGE, { id, imageId, actor });
 }
 ```
 
 Gateway **không** có route nhận file; nó chỉ chuyển JSON nhỏ. Việc hiển thị ảnh không cần route riêng vì URL nằm trong `DeviceView`.
 
-### 6.5 Dọn bản ghi `UPLOADING` quá hạn (mẫu, mỗi service có bảng file tự thêm)
+### 6.5 Dọn bản ghi `uploading` quá hạn (mẫu)
 
-Client xin URL rồi bỏ dở thì sẽ để lại bản ghi `UPLOADING` (và có thể cả object). Dọn bằng timer đơn giản, không cần thêm package:
+Client xin URL rồi bỏ dở thì sẽ để lại bản ghi `uploading` (và có thể cả object). Dọn bằng timer đơn giản, không cần thêm package. Code dưới đây là mẫu; `device-service` và `inventory-service` hiện chạy cleanup mỗi 30 phút, xóa bản ghi/object cũ hơn `PENDING_UPLOAD_TTL_SECONDS` (mặc định 86400 giây).
 
 ```ts
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
@@ -718,7 +688,7 @@ export class ImageCleanupService implements OnApplicationBootstrap, OnModuleDest
 
   async run() {
     const stale = await this.prisma.device_images.findMany({
-      where: { status: 'UPLOADING', created_at: { lt: new Date(Date.now() - PENDING_TTL_MS) } },
+      where: { status: 'uploading', created_at: { lt: new Date(Date.now() - PENDING_TTL_MS) } },
       take: 100,
     });
     for (const img of stale) {
@@ -734,7 +704,7 @@ export class ImageCleanupService implements OnApplicationBootstrap, OnModuleDest
 }
 ```
 
-Khai báo trong module của service. `ai-assistant-service` có đoạn tương tự đã gộp sẵn trong `DocumentsService`.
+Khai báo trong module của service. `ai-assistant-service` có cleanup riêng trong `DocumentsService`, điều khiển bằng `CLEANUP_INTERVAL_MINUTES` và `PENDING_TTL_MINUTES`.
 
 ### 6.6 Mẫu frontend
 
@@ -760,7 +730,7 @@ Lưu ý hiển thị:
 
 - URL hết hạn sau `DOWNLOAD_URL_TTL_SECONDS` (mặc định 10 phút), nằm cùng `expiresAt`. Khi ảnh lỗi 403 hoặc gần hết hạn, gọi lại API để lấy URL mới. Không lưu URL vào database.
 - URL mới mỗi lần nên trình duyệt không cache được ảnh giữa các lần tải lại dữ liệu. Chấp nhận được ở quy mô này.
-- Chưa có ảnh thu nhỏ (thumbnail): danh sách tải ảnh gốc (≤ 5 MB). Nếu chậm, nén/resize ảnh phía client trước khi upload, và chỉ trả ảnh đại diện trong danh sách.
+- Chưa có ảnh thu nhỏ (thumbnail): danh sách thiết bị hiện trả tất cả ảnh `ready` (≤ 5 MB mỗi ảnh). Nếu chậm, nén/resize ảnh phía client trước khi upload.
 
 ---
 
@@ -772,7 +742,7 @@ Lưu ý hiển thị:
 4. **`AppModule`:** `import { StorageModule } from '@app/storage';` (một lần). Không cần `BusService`, không cần kết nối nào thêm.
 5. **Service:** viết bốn việc ở mục 5; thêm giới hạn số file mỗi đối tượng nếu cần; **xóa object trước, bản ghi sau**.
 6. **Xóa đối tượng cha:** xóa hết object của các file con trước rồi mới xóa đối tượng.
-7. **Dọn `UPLOADING` quá hạn** (mẫu mục 6.5).
+7. **Dọn `uploading` quá hạn** (mục 6.5).
 8. **Gateway:** thêm route `upload-url`, `confirm`, xóa; gắn `@Roles(...)`. **Không** làm route nhận file.
 9. **Frontend:** upload 3 bước; hiển thị bằng URL trong response; xử lý URL hết hạn.
 10. **Kiểm thử:**
@@ -808,7 +778,7 @@ Không có block compose mới. Các service dùng thư viện cần biến `S3_
 
 - **Bucket luôn private.** Không bật public access. Mọi truy cập đi qua URL có chữ ký.
 - **Khóa bucket có mặt ở mọi service dùng file** (và ở mọi container nếu để trong `.env` gốc). Muốn cô lập, dùng bucket và token riêng cho từng service, hoặc đưa `S3_*` vào `.env` riêng từng service.
-- **Chính sách và dọn rác phân tán:** mỗi service tự có job dọn `UPLOADING` và tự đếm dung lượng. Nếu về sau có nhiều service dùng file và cần quản lý tập trung (hạn mức, thống kê, kiểm soát truy cập), hãy cân nhắc quay lại thiết kế `file-service` riêng.
+- **Chính sách và dọn rác phân tán:** device/inventory hiện có job dọn trạng thái `uploading` mỗi 30 phút; TTL mặc định 86400 giây, có thể đổi bằng `PENDING_UPLOAD_TTL_SECONDS`. AI có job riêng theo `CLEANUP_INTERVAL_MINUTES` và `PENDING_TTL_MINUTES`. Nếu về sau cần quản lý file tập trung, hãy cân nhắc service riêng.
 - **Chưa quét virus**, chưa tạo thumbnail, chưa xử lý EXIF/xoay ảnh. Kiểm tra định dạng chỉ dựa vào vài byte đầu và kích thước.
 - Bucket buộc client dùng đúng `Content-Type` đã khai báo khi PUT (chữ ký), nhưng **giới hạn kích thước thật sự chỉ được kiểm lúc `confirm`**. File quá lớn có thể nằm trong bucket đến lúc `confirm` hoặc đến lúc bị dọn.
 - **Đổi nhà cung cấp** (R2 → B2/S3): chỉ đổi các biến `S3_*`; cần chuyển dữ liệu cũ sang bucket mới.

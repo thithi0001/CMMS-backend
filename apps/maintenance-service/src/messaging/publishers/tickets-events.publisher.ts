@@ -54,7 +54,16 @@ export class TicketEventsPublisher implements OnApplicationBootstrap {
             confirmerId: t.confirmerId
         }, actorId);
     }
-    
+
+    resolved(t: TicketView, actorId: number) {
+        this.publish<TicketEventPayload>(TICKET_EVT.RESOLVED, {
+            ticketId: t.id,
+            creatorId: t.creatorId,
+            deviceId: t.deviceId,
+            confirmerId: t.confirmerId
+        }, actorId);
+    }
+
     deleted(t: TicketView, actorId: number) {
         this.publish<TicketEventPayload>(TICKET_EVT.DELETED, {
             ticketId: t.id,

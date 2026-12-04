@@ -63,7 +63,7 @@ export class DisposeProposalsController {
         );
     }
     
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,

@@ -40,7 +40,7 @@ export class EmployeesService {
         return this.prisma.employees.findFirst({
             where: { 
                 user_id: userId,
-                end_date: null,
+                end_date: null, // hiện tại vẫn đang làm việc
             },
             include: { 
                 departments: true,

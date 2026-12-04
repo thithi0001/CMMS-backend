@@ -1,5 +1,6 @@
 import { JwtPayload } from "@app/shared/types/jwt-payload";
 import { 
+    AttachToTaskDto,
     ChangeTaskStageDto,
     CreateAcceptanceDto,
     CreateAssigneeDto,
@@ -15,6 +16,7 @@ import {
     FindTaskProposalQueryDto, 
     FindTaskQueryDto, 
     FindTicketQueryDto, 
+    FindDeviceHistoryQueryDto,
     UpdateAcceptanceDto, 
     UpdateDamageReportDto, 
     UpdateDisposeProposalDto, 
@@ -22,7 +24,6 @@ import {
     UpdateTaskProposalDto,
     UpdateTicketDto
 } from "./maintenance.dto";
-import { TaskStage } from "@app/shared";
 
 // === TASKS ===
 export interface CreateTaskMsg { dto: CreateTaskDto, actor: JwtPayload }
@@ -32,7 +33,8 @@ export interface DeleteTaskMsg extends TaskActionMsg {}
 export interface CancelTaskMsg extends DeleteTaskMsg {}
 export interface ChangeTaskStageMsg { id: number, data: ChangeTaskStageDto, actor: JwtPayload }
 export interface FindTaskMsg { q: FindTaskQueryDto, actor: JwtPayload }
-export interface AttachToTaskMsg { id: number, attachmentId: number, actor: JwtPayload };
+export interface AttachToTaskMsg { id: number, data: AttachToTaskDto, actor: JwtPayload };
+export interface FindDeviceHistoryMsg extends FindDeviceHistoryQueryDto {}
 
 // === TICKETS ===
 export interface CreateTicketMsg { dto: CreateTicketDto, actor: JwtPayload }

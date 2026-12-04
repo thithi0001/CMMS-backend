@@ -28,6 +28,11 @@ export class RpcToHttpFilter implements ExceptionFilter {
 
     catch(exception: unknown, host: ArgumentsHost) {
         const res = host.switchToHttp().getResponse<Response>();
+        if (res.headersSent) {
+            this.logger.error('Exception occurred after response headers were sent', exception instanceof Error ? exception.stack : undefined);
+            return;
+        }
+
         let status = HttpStatus.INTERNAL_SERVER_ERROR;
         let message: unknown = 'Internal server error';
 

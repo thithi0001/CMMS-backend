@@ -3,12 +3,19 @@ import {
     ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
-    CancelTaskMsg, ChangeTaskStageDto, ChangeTaskStageMsg, CreateTaskMsg,
+    AttachToTaskMsg,
+    CancelTaskMsg, 
+    ChangeTaskStageMsg, CreateTaskMsg,
     DeleteTaskMsg, FindTaskMsg, JwtPayload,
     Paginated, TaskActionMsg, TaskView, UpdateTaskMsg,
 } from '@app/shared';
 import {
-    CreateTaskDto, Role, TASK_CMD, UpdateTaskDto, FindTaskQueryDto,
+    CreateTaskDto, 
+    UpdateTaskDto, 
+    ChangeTaskStageDto, 
+    FindTaskQueryDto,
+    Role, TASK_CMD, 
+    AttachToTaskDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -30,7 +37,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post()
     create(@Body() dto: CreateTaskDto, @CurrentUser() actor: JwtPayload) {
         return this.bus.send<TaskView, CreateTaskMsg>(
@@ -40,7 +47,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
@@ -54,7 +61,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Delete(':id')
     delete(
         @Param('id', ParseIntPipe) id: number,
@@ -90,7 +97,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/cancel')
     cancel(
         @Param('id', ParseIntPipe) id: number,
@@ -103,7 +110,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/reopen')
     reopen(
         @Param('id', ParseIntPipe) id: number,
@@ -116,7 +123,7 @@ export class TasksController {
         );
     }
 
-    @Roles(Role.MANAGER)
+    @Roles(Role.ADMIN, Role.MANAGER)
     @Post(':id/evaluate')
     evaluate(
         @Param('id', ParseIntPipe) id: number,
@@ -125,6 +132,34 @@ export class TasksController {
     ) {
         return this.bus.send<TaskView, ChangeTaskStageMsg>(
             TASK_CMD.EVALUATE, {
+                id, data: dto, actor,
+            }
+        );
+    }
+
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Post(':id/attach/tickets')
+    attachTicket(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: AttachToTaskDto,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<TaskView, AttachToTaskMsg>(
+            TASK_CMD.ATTACH_TICKET, {
+                id, data: dto, actor,
+            }
+        );
+    }
+
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Post(':id/attach/devices')
+    attachDevice(
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: AttachToTaskDto,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<TaskView, AttachToTaskMsg>(
+            TASK_CMD.ATTACH_DEVICE, {
                 id, data: dto, actor,
             }
         );

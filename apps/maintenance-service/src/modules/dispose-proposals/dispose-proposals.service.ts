@@ -25,23 +25,20 @@ export class DisposeProposalsService {
         private readonly events: DisposeProposalEventsPublisher,
     ) {}
 
-    findDisposeProposalById(id: number) {
-        return this.prisma.dispose_proposals.findUnique({ where: { id }});
-    }
-
     async findById(id: number): Promise<DisposeProposalView> {
-        const proposal = await this.findDisposeProposalById(id);
+        const proposal = await this.prisma.dispose_proposals.findUnique({ where: { id }});
         if (!proposal) throw new NotFoundException('Dispose proposal not found');
         return toDisposeProposalView(proposal);
     }
 
     async findAll({ q, actor }: FindDisposeProposalMsg): Promise<Paginated<DisposeProposalView>> {
-        const { page = 1, limit = 20, status = ProposalStatus.PENDING } = q;
+        const { page = 1, limit = 20, status = ProposalStatus.PENDING, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
             ...(q.to !== undefined ? { lte: new Date(q.to) } : {}),
         };
-        const userId = actor.roleCode === Role.ADMIN ? q.userId : actor.employeeId;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.dispose_proposalsWhereInput = {
             status,
             ...(userId && { creator_id: userId }),
@@ -67,93 +64,127 @@ export class DisposeProposalsService {
     }
 
     async create({ dto, actor }: CreateDisposeProposalMsg): Promise<DisposeProposalView> {
-        // if (actor.roleCode !== Role.TECHNICIAN)
-        //     throw new UnauthorizedException('Unauthorized to perform this action');
-        const task = await this.tasks.findById(dto.taskId);
-        if (!(await this.tasks.isAssignedToTask(task.id, actor.employeeId)))
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        if (task.stage !== TaskStage.IN_PROGRESS)
-            throw new ForbiddenException('Forbid to create dispose proposal');
-        if (!task.deviceId)
-            throw new ConflictException('Device is required');
-
-        const proposal = await this.prisma.dispose_proposals.create({
-            data: {
-                creator_id: actor.employeeId,
-                task_id: task.id,
-                device_id: task.deviceId,
-                content: dto.content,
-            },
+        const proposal = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM tasks
+                WHERE id = ${dto.taskId}
+                FOR UPDATE
+            `;
+            const task = await tx.tasks.findUnique({ 
+                where: { id: dto.taskId }, 
+                select: { stage: true, task_device: { select: { device_id: true }}},
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (!(await this.tasks.isAssignedToTask(dto.taskId, actor.employeeId)))
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (task.stage !== TaskStage.IN_PROGRESS && task.stage !== TaskStage.DONE)
+                throw new ConflictException('Can only create Proposal when task is IN PROGRESS or DONE');
+            if (!task.task_device?.device_id)
+                throw new ConflictException('Device is required');
+            
+            return tx.dispose_proposals.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    task_id: dto.taskId,
+                    device_id: task.task_device.device_id,
+                    content: dto.content,
+                },
+            });
         });
+
         const view = toDisposeProposalView(proposal);
         this.events.created(view, actor.sub);
         return view;
     }
 
-    // cho t sửa content
-    // cho m xác nhận
-    updateDisposeProposal(id: number, data: Prisma.dispose_proposalsUpdateInput) { 
-        return this.prisma.dispose_proposals.update({
-            where: { id }, data,
-        });
-    }
-
     async update({ id, data, actor }: UpdateDisposeProposalMsg): Promise<DisposeProposalView> {
-        const proposal = await this.findById(id);
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to delete this dispose proposal');
-        if (data.status === ProposalStatus.PENDING)
-            throw new ConflictException('Cannot pending a dispose proposal');
-        if (actor.employeeId !== proposal.creatorId) 
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        
-        const patch: Prisma.dispose_proposalsUpdateInput = { content: data.content };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return proposal;
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM dispose_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Proposal has already been confirmed');
+            if (actor.employeeId !== proposal.creator_id) 
+                throw new UnauthorizedException('Unauthorized to perform this action');
 
-        const updated = await this.updateDisposeProposal(id, patch);
-        const view = toDisposeProposalView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+            const patch: Prisma.dispose_proposalsUpdateInput = { content: data.content };
+            const changedFields = Object.entries(patch)
+                .filter(([,v]) => v !== undefined)
+                .map(([k]) => k);
+            if (!changedFields.length) 
+                return { proposal, changedFields };
+    
+            const updated = await tx.dispose_proposals.update({
+                where: { id }, data: patch,
+            });
+            return { proposal: updated, changedFields };
+        });
+        
+        const view = toDisposeProposalView(result.proposal);
+        if (result.changedFields.length)
+            this.events.updated(view, result.changedFields, actor.sub);
         return view;
     }
 
     async confirm({ id, data, actor }: UpdateDisposeProposalMsg): Promise<DisposeProposalView> {
-        const proposal = await this.findById(id);
-        if (actor.employeeId === proposal.creatorId)        
-            throw new ForbiddenException('Cannot confirm your own proposal');
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to delete this dispose proposal');
+        if (!data.status)
+            throw new BadRequestException('Proposal status is required');
         if (data.status === ProposalStatus.PENDING)
             throw new ConflictException('Cannot pending a dispose proposal');
-        
-        const task = await this.tasks.findById(proposal.taskId);
-        if (actor.employeeId !== task.creatorId) 
-            throw new UnauthorizedException('Unauthorized to perform this action');
-        
-        const patch: Prisma.dispose_proposalsUpdateInput = { status: data.status };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return proposal;
 
-        const updated = await this.updateDisposeProposal(id, patch);
+        const updated = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM dispose_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Proposal has already been confirmed');
+
+            const task = await tx.tasks.findUnique({ 
+                where: { id: proposal.task_id }, 
+                select: { creator_id: true },
+            });
+            if (!task) throw new NotFoundException('Task not found');
+            if (actor.employeeId !== task.creator_id) 
+                throw new UnauthorizedException('Unauthorized to perform this action');
+    
+            return tx.dispose_proposals.update({
+                where: { id }, data: { status: data.status },
+            });
+        });
+        
         const view = toDisposeProposalView(updated);
         this.events.confirmed(view, actor.sub);
         return view;
     }
     
-    // xóa trước khi được xác nhận
     async delete({ id, actor }: DeleteDisposeProposalMsg): Promise<DisposeProposalView> {
-        const proposal = await this.findById(id);
-        if (proposal.status !== ProposalStatus.PENDING)
-            throw new ForbiddenException('Forbid to delete this dispose proposal');
-        if (actor.employeeId !== proposal.creatorId)
-            throw new UnauthorizedException('Unauthorized to perform this action');
+        const result = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM dispose_proposals
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
+            if (!proposal) throw new NotFoundException('Proposal not found');
+            if (proposal.status !== ProposalStatus.PENDING)
+                throw new ForbiddenException('Forbid to delete this dispose proposal');
+            if (actor.employeeId !== proposal.creator_id)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            
+            await tx.dispose_proposals.delete({ where: { id }});
+            return { proposal };
+        });
 
-        await this.prisma.dispose_proposals.delete({ where: { id }});
-        this.events.deleted(proposal, actor.sub);
-        return proposal;
+        const view = toDisposeProposalView(result.proposal);
+        this.events.deleted(view, actor.sub);
+        return view;
     }
 }

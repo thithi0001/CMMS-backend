@@ -4,7 +4,6 @@ import { AssigneesController } from "./assignees.controller";
 import { AssigneesService } from "./assignees.service";
 
 @Module({
-    imports: [TasksModule],
     controllers: [AssigneesController],
     providers: [AssigneesService],
     exports: [AssigneesService],
