@@ -9,12 +9,14 @@ import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publ
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTaskView } from '../views.mapper';
+import { DevicesClient } from '../../messaging/clients/devices.client';
 
 @Injectable()
 export class TaskActionsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: TaskEventsPublisher,
+        private readonly devices: DevicesClient,
     ) {}
 
     private readonly taskInclude = {
@@ -70,11 +72,18 @@ export class TaskActionsService {
             
             const attachedTask = await tx.tasks.findFirst({
                 where: {
-                    stage: { in: [TaskStage.TODO, TaskStage.CANCELLED] },
                     OR: [
-                        { task_ticket: { ticket_id: data.attachmentId } },
-                        { task_device: { device_id: ticket.device_id } },
-                        { task_ticket: { tickets: { device_id: ticket.device_id } } },
+                        {
+                            stage: { in: [TaskStage.TODO, TaskStage.CANCELLED] },
+                            task_ticket: { ticket_id: data.attachmentId },
+                        },
+                        {
+                            stage: { in: [TaskStage.TODO, TaskStage.IN_PROGRESS, TaskStage.DONE] },
+                            OR: [
+                                { task_device: { device_id: ticket.device_id } },
+                                { task_ticket: { tickets: { device_id: ticket.device_id } } },
+                            ],
+                        },
                     ],
                 },
                 select: { id: true },
@@ -102,6 +111,8 @@ export class TaskActionsService {
     }
 
     async attachDevice({ id, data, actor }: AttachToTaskMsg) {
+        await this.devices.findDeviceById(data.attachmentId);
+        
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 WITH device_lock AS MATERIALIZED (
@@ -128,7 +139,7 @@ export class TaskActionsService {
             
             const attachedTask = await tx.tasks.findFirst({
                 where: {
-                    stage: { in: [TaskStage.TODO, TaskStage.CANCELLED] },
+                    stage: { in: [TaskStage.TODO, TaskStage.IN_PROGRESS, TaskStage.DONE] },
                     OR: [
                         { task_device: { device_id: data.attachmentId } },
                         { task_ticket: { tickets: { device_id: data.attachmentId } } },
