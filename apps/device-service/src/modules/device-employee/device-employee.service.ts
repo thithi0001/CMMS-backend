@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { toDeviceEmployeeView } from '../views.mapper';
 import { DevicesService } from '../devices/devices.service';
 import { isAllowedToChangeState } from '../device-state-machine';
+import { UserEmployeesClient } from '../../messaging/clients/user-employee.client';
 
 @Injectable()
 export class DeviceEmployeeService {
@@ -21,6 +22,7 @@ export class DeviceEmployeeService {
         private readonly prisma: PrismaService,
         private readonly devicesService: DevicesService,
         private readonly events: DeviceEmployeeEventsPublisher,
+        private readonly employees: UserEmployeesClient,
     ) {}
 
     private readonly deviceEmployeeInclude = {

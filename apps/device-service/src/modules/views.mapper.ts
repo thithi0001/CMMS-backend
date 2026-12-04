@@ -43,10 +43,11 @@ export function toDeviceSourceView(source: sources): DeviceSourceView {
 
 type DeviceWithRelations = Prisma.devicesGetPayload<{
     include: {
-        categories: { select: { name: true } };
-        sources_devices_manufacturer_idTosources: { select: { name: true } };
-        sources_devices_supplier_idTosources: { select: { name: true } };
-        device_images: true,
+        categories: { select: { name: true }};
+        sources_devices_manufacturer_idTosources: { select: { name: true }};
+        sources_devices_supplier_idTosources: { select: { name: true }};
+        device_images: true;
+        device_employee: { select: { id: true }};
     };
 }>;
 export function toDeviceView(device: DeviceWithRelations): DeviceView {
@@ -64,6 +65,7 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
             id: device.supplier_id,
             name: device.sources_devices_supplier_idTosources.name,
         },
+        currentUsageId: device.device_employee[0].id,
         code: device.code,
         model: device.model || undefined,
         serialNumber: device.serial_number || undefined,

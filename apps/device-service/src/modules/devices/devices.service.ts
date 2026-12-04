@@ -46,6 +46,7 @@ export class DevicesService implements OnModuleDestroy {
         device_images: {
             where: { status: 'ready' as const },
         },
+        device_employee: { where: { is_returned: false }, select: { id: true }},
     } satisfies Prisma.devicesInclude;
 
     onModuleDestroy() {
