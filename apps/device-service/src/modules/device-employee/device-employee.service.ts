@@ -113,7 +113,10 @@ export class DeviceEmployeeService {
                 where,
                 skip: (page - 1) * limit,
                 take: limit,
-                orderBy: { assigned_at: 'desc' },
+                orderBy: [
+                    { assigned_at: 'desc' },
+                    { created_at: 'desc' },
+                ],
                 include: this.deviceEmployeeInclude,
             }),
         ]);
