@@ -32,4 +32,15 @@ export class DevicesClient {
             this.timeoutMs,
         )
     }
+
+    async deviceUnderMaintenance(msg: ChangeDeviceStateMsg): Promise<DeviceView> {
+        return sendRpcRequest<DeviceView, ChangeDeviceStateMsg>(
+            this.client,
+            DEVICE_CMD.CHANGE_STATE,
+            msg,
+            this.timeoutMs,
+        )
+    }
+
+
 }
