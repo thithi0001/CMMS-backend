@@ -1,10 +1,9 @@
 import { Controller } from "@nestjs/common";
 import { MessagePattern, Payload } from "@nestjs/microservices";
-import { CATEGORY_CMD } from '@app/shared';
+import { CATEGORY_CMD, FindCategoryQueryDto } from '@app/shared';
 import type { 
     CreateCategoryMsg,
     DeleteCategoryMsg,
-    FindCategoryQueryDto,
     UpdateCategoryMsg, 
 } from '@app/shared';
 import { CategoriesService } from "./categories.service";

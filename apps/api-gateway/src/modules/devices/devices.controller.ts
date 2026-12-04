@@ -15,13 +15,13 @@ import type {
     RemoveDeviceImageMsg,
     RequestDeviceImageUploadMsg,
     UpdateDeviceMsg,
+    FindDeviceQueryDto,
 } from '@app/shared';
 import {
     GetDeviceStateHistoryDto,
     ChangeDeviceStateDto,
     CreateDeviceDto,
     DEVICE_CMD,
-    FindDeviceQueryDto,
     RequestUploadDto,
     Role,
     UpdateDeviceDto,
