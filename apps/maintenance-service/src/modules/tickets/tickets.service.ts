@@ -9,7 +9,9 @@ import {
     UpdateTicketMsg,
     TicketActionMsg,
     TaskStage,
-    FindDeviceHistoryMsg
+    FindDeviceHistoryMsg,
+    ChangeDeviceStateMsg,
+    DeviceState
 } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -95,7 +97,7 @@ export class TicketsService {
         const device = await this.devices.findDeviceById(dto.deviceId);
         if (device.currentUsage && device.currentUsage.employeeId !== actor.employeeId)
             throw new ForbiddenException('You do not have permission to create ticket on this device');
-
+        
         const existed = await this.prisma.tickets.findFirst({
             where: {
                 device_id: dto.deviceId,
@@ -105,14 +107,23 @@ export class TicketsService {
         });
         if (existed) throw new ConflictException('Device is currently in another ticket that has not been resolved yet');
 
-        const ticket = await this.prisma.tickets.create({
-            data: {
-                creator_id: actor.employeeId,
-                device_id: dto.deviceId,
-                priority: dto.priority,
-                description: dto.description,
-                img_url: dto.imgUrl,
-            },
+        const ticket = await this.prisma.$transaction(async tx => {
+            const msg: ChangeDeviceStateMsg = {
+                id: dto.deviceId,
+                data: { newState: DeviceState.BROKEN },
+                actor,
+            }
+            await this.devices.deviceBroken(msg);
+            
+            return tx.tickets.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    device_id: dto.deviceId,
+                    priority: dto.priority,
+                    description: dto.description,
+                    img_url: dto.imgUrl,
+                },
+            });
         });
         const view = toTicketView(ticket);
         this.events.created(view, actor.sub);
