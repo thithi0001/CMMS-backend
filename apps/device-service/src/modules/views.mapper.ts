@@ -51,6 +51,8 @@ type DeviceWithRelations = Prisma.devicesGetPayload<{
     };
 }>;
 export function toDeviceView(device: DeviceWithRelations): DeviceView {
+    const currentEmployee = device.device_employee[0];
+
     return {
         id: device.id,
         category: {
@@ -65,10 +67,12 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
             id: device.supplier_id,
             name: device.sources_devices_supplier_idTosources.name,
         },
-        currentUsage: {
-            id: device.device_employee[0].id,
-            employeeId: device.device_employee[0].employee_id,
-        },
+        currentUsage: currentEmployee
+            ? {
+                id: currentEmployee.id,
+                employeeId: currentEmployee.employee_id,
+            }
+            : undefined,
         code: device.code,
         model: device.model || undefined,
         serialNumber: device.serial_number || undefined,

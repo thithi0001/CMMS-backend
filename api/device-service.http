@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000/api
-@username =
-@password =
+@username = 
+@password = 
 @accessToken = {{login.response.body.$.data.accessToken}}
 @categoryId = {{createCategory.response.body.$.data.id}}
 @manufacturerId = {{createManufacturer.response.body.$.data.id}}
@@ -43,12 +43,12 @@ Content-Type: application/json
 }
 
 ### Device sources: list
-GET {{baseUrl}}/sources?page=1&limit=20
+GET {{baseUrl}}/devices/sources?page=1&limit=20
 Authorization: Bearer {{accessToken}}
 
 ### Device sources: create manufacturer
 # @name createManufacturer
-POST {{baseUrl}}/sources
+POST {{baseUrl}}/devices/sources
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -60,7 +60,7 @@ Content-Type: application/json
 
 ### Device sources: create supplier
 # @name createSupplier
-POST {{baseUrl}}/sources
+POST {{baseUrl}}/devices/sources
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
