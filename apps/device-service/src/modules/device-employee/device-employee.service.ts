@@ -30,7 +30,10 @@ export class DeviceEmployeeService {
     } satisfies Prisma.device_employeeInclude;
 
     async create({ dto, actor }: CreateDeviceEmployeeMsg): Promise<DeviceEmployeeView> {
-        // kiểm tra employee có tồn tại
+        const employee = await this.employees.findById(dto.employeeId);
+        if (employee.employee.endDate)
+            throw new ConflictException('Employee is no longer working');
+
         const inUse = await this.prisma.device_employee.findFirst({
             where: {
                 device_id: dto.deviceId,
