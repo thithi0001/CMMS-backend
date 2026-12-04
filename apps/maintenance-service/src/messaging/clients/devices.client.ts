@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
 import { BUS_CLIENT, sendRpcRequest, DEVICE_EMPLOYEE_CMD, DEVICE_CMD } from '@app/shared';
-import type { DeviceEmployeeView, DeviceView } from '@app/shared';
+import type { ChangeDeviceStateMsg, DeviceEmployeeView, DeviceView } from '@app/shared';
 
 @Injectable()
 export class DevicesClient {
@@ -22,5 +22,14 @@ export class DevicesClient {
             id,
             this.timeoutMs,
         );
+    }
+
+    async deviceBroken(msg: ChangeDeviceStateMsg): Promise<DeviceView> {
+        return sendRpcRequest<DeviceView, ChangeDeviceStateMsg>(
+            this.client,
+            DEVICE_CMD.CHANGE_STATE,
+            msg,
+            this.timeoutMs,
+        )
     }
 }
