@@ -12,6 +12,7 @@ import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
     imports: [
@@ -31,6 +32,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
         UsersModule,
         DevicesModule,
         MaintenanceModule,
+        ReportsModule,
         InventoryModule,
         AiAssistantModule,
         NotificationsModule,

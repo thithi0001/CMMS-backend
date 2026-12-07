@@ -15,4 +15,5 @@ export * from './contracts/maintenance';
 export * from './contracts/inventory';
 export * from './contracts/notification';
 export * from './contracts/ai-assistant';
+export * from './contracts/report';
 export * from './contracts/storage';

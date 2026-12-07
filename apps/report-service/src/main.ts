@@ -1,8 +1,31 @@
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { busServerOptions, QUEUES, RpcErrorFilter } from '@app/shared';
 import { ReportServiceModule } from './report-service.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(ReportServiceModule);
-  await app.listen(process.env.port ?? 3000);
+  const config = app.get(ConfigService);
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+
+  app.useGlobalFilters(new RpcErrorFilter());
+
+  app.connectMicroservice(
+    busServerOptions(config.getOrThrow<string>('RABBITMQ_URL'), QUEUES.REPORT),
+    { inheritAppConfig: true },
+  );
+
+  await app.startAllMicroservices();
+  await app.init();
+
+  Logger.log(`Report-service listening queue "${QUEUES.REPORT}"`, 'Bootstrap');
 }
+
 bootstrap();
