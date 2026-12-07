@@ -35,7 +35,7 @@ export class TicketsController {
         return this.tickets.confirm(msg);
     }
     
-    @MessagePattern(TICKET_CMD.CONFIRM)
+    @MessagePattern(TICKET_CMD.RESOLVE)
     resolve(@Payload() msg: TicketActionMsg) {
         return this.tickets.resolve(msg);
     }
