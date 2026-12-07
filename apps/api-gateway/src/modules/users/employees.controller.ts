@@ -6,6 +6,7 @@ import type {
     CreateEmployeeMsg,
     EmployeeView,
     EndEmployeeMsg,
+    FindEmployeeMsg,
     JwtPayload, Paginated,
     UserView,
 } from '@app/shared'
@@ -49,13 +50,15 @@ export class EmployeesController {
         );
     }
     
-    @Roles(Role.ADMIN, Role.MANAGER)
     @Get('history')
     getHistory(
-        @Query() query: FindEmployeeQueryDto
+        @Query() query: FindEmployeeQueryDto,
+        @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<Paginated<EmployeeView>, FindEmployeeQueryDto>(
-            EMPLOYEE_CMD.GET_HISTORY, query
+        return this.bus.send<Paginated<EmployeeView>, FindEmployeeMsg>(
+            EMPLOYEE_CMD.GET_HISTORY, {
+                q: query, actor
+            }
         );
     }
     

@@ -7,6 +7,7 @@ import {
 import type {
     CreateEmployeeMsg,
     EndEmployeeMsg,
+    FindEmployeeMsg,
 } from '@app/shared'
 import { EmployeesService } from "./employees.service";
 
@@ -30,8 +31,8 @@ export class EmployeesController {
     }
 
     @MessagePattern(EMPLOYEE_CMD.GET_HISTORY)
-    getHistory(@Payload() query: FindEmployeeQueryDto) {
-        return this.employees.getHistory(query);
+    getHistory(@Payload() msg: FindEmployeeMsg) {
+        return this.employees.getHistory(msg);
     }
 
     @MessagePattern(EMPLOYEE_CMD.FIND_BY_ID)
