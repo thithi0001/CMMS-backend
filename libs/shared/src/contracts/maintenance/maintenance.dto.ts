@@ -130,7 +130,7 @@ export class CreateAcceptanceDto {
 export class UpdateAcceptanceDto {
     @IsOptional() @IsString() content?: string;
     @IsOptional() @IsString() review?: string;
-    @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
+    @IsOptional() @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
 }
 
 export class FindAcceptanceQueryDto extends FindQueryDto {

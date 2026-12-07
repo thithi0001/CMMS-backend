@@ -113,6 +113,8 @@ export class DamageReportsService {
             if (!report) throw new NotFoundException('Damage report not found');
             if (actor.employeeId !== report.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
+            if (report.status === ProposalStatus.APPROVED)
+                throw new ForbiddenException('Damage report has already been confirmed');
     
             // dành cho trường hợp update khi đã bị reject -> chuyển về pending để chờ xác nhận lại
             // hoặc đang pending
@@ -145,7 +147,7 @@ export class DamageReportsService {
     }
 
     async confirm({ id, data, actor }: UpdateDamageReportMsg): Promise<DamageReportView> {
-        if (data.status) throw new BadRequestException('Damage report status is required');
+        if (!data.status) throw new BadRequestException('Damage report status is required');
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM damage_reports
@@ -157,7 +159,7 @@ export class DamageReportsService {
             if (report.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Forbid to confirm this damage report');
             // chỉ cho e hoặc m xác nhận
-            if (!this.tasks.isRelatedToTask(report.task_id, actor.employeeId))
+            if (!(await this.tasks.isRelatedToTask(report.task_id, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
             return await tx.damage_reports.update({
