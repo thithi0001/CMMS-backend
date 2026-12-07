@@ -44,6 +44,7 @@ export class HandoverDevicesController {
         );
     }
 
+    @Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
     @Post()
     create(
         @Body() dto: CreateHandoverDeviceDto,
