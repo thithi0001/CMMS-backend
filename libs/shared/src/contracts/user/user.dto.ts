@@ -76,8 +76,13 @@ export class UpdateRoleDto {
 }
 
 export class ChangePasswordDto {
-    @IsString() @IsNotEmpty() currentPassword!: string;
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(8)
+    @MaxLength(72)
+    currentPassword!: string;
 
+    @IsNotEmpty()
     @IsString()
     @MinLength(8)
     @MaxLength(72)
