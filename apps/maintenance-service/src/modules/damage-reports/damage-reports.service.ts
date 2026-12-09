@@ -118,7 +118,8 @@ export class DamageReportsService {
     
             // dành cho trường hợp update khi đã bị reject -> chuyển về pending để chờ xác nhận lại
             // hoặc đang pending
-            const isApproved = report.status === ProposalStatus.APPROVED;
+            const reportStatus = report.status as ProposalStatus;
+            const isApproved = (reportStatus === ProposalStatus.APPROVED);
             const patch: Prisma.damage_reportsUpdateInput = {
                 content: data.content,
                 ...(!isApproved && {
