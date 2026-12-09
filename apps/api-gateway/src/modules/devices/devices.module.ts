@@ -14,10 +14,10 @@ import { DeviceSourcesController } from './sources.controller';
         CategoriesController,
         DeviceEmployeesController,
         DisposeDevicesController,
-        DevicesController,
+        DeviceSourcesController,
         HandoverDevicesController,
         RetrieveDevicesController,
-        DeviceSourcesController,
+        DevicesController,
     ] 
 })
 export class DevicesModule {}

@@ -29,8 +29,8 @@ export class HandoverDevicesService {
     async create({ dto, actor }: CreateHandoverDeviceMsg): Promise<HandoverDeviceView> {
         if (dto.taskId) {
             const taskStage = (await this.tasks.findById(dto.taskId)).stage;
-            if (taskStage !== TaskStage.IN_PROGRESS) 
-                throw new ConflictException('Task stage must be IN PROGRESS');
+            // if (taskStage !== TaskStage.IN_PROGRESS) 
+            //     throw new ConflictException('Task stage must be IN PROGRESS');
         }
         const device = await this.devicesService.findById(dto.deviceId);
 

@@ -25,7 +25,7 @@ export class DamageReportsController {
 
     @MessagePattern(DAMAGE_REPORT_CMD.CONFIRM)
     confirm(@Payload() msg: UpdateDamageReportMsg) {
-        return this.damageReports.update(msg);
+        return this.damageReports.confirm(msg);
     }
 
     @MessagePattern(DAMAGE_REPORT_CMD.DELETE)

@@ -109,7 +109,7 @@ export class TaskProposalsService {
             if (actor.employeeId !== proposal.creator_id) 
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-            const patch: Prisma.dispose_proposalsUpdateInput = { content: data.content };
+            const patch: Prisma.task_proposalsUpdateInput = { content: data.content };
             const changedFields = Object.entries(patch)
                 .filter(([,v]) => v !== undefined)
                 .map(([k]) => k);

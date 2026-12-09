@@ -3,7 +3,7 @@ import {
     OnModuleDestroy
 } from '@nestjs/common';
 import {
-    FindDeviceHistoryDto, FindDeviceQueryDto,
+    GetDeviceStateHistoryDto, FindDeviceQueryDto,
     CreateDeviceMsg, UpdateDeviceMsg, ChangeDeviceStateMsg,
     DeviceHistoryView, DeviceView,
     Paginated,
@@ -14,6 +14,7 @@ import {
     ConfirmDeviceImageMsg,
     DeviceImageView,
     RemoveDeviceImageMsg,
+    GetDeviceStateHistoryMsg,
 } from '@app/shared';
 import { FILE_PURPOSES, StorageService, UploadRejectedException } from '@app/storage';
 import { DeviceEventsPublisher } from '../../messaging/publishers/device-events.publisher';
@@ -45,6 +46,10 @@ export class DevicesService implements OnModuleDestroy {
         sources_devices_supplier_idTosources: { select: { name: true } },
         device_images: {
             where: { status: 'ready' as const },
+        },
+        device_employee: { 
+            where: { is_returned: false }, 
+            select: { id: true, employee_id: true },
         },
     } satisfies Prisma.devicesInclude;
 
@@ -335,13 +340,13 @@ export class DevicesService implements OnModuleDestroy {
         return view;
     }
 
-    async getHistory(q: FindDeviceHistoryDto): Promise<Paginated<DeviceHistoryView>> {
+    async getDeviceStateHistory({ id, q }: GetDeviceStateHistoryMsg): Promise<Paginated<DeviceHistoryView>> {
         const { page = 1, limit = 20 } = q;
 
         const [total, history] = await this.prisma.$transaction([
-            this.prisma.device_activity_histories.count({ where: { device_id: q.deviceId } }),
+            this.prisma.device_activity_histories.count({ where: { device_id: id } }),
             this.prisma.device_activity_histories.findMany({
-                where: { device_id: q.deviceId },
+                where: { device_id: id },
                 skip: (page - 1) * limit,
                 take: limit,
                 orderBy: { created_at: 'desc' },

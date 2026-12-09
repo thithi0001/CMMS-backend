@@ -11,6 +11,7 @@ import { HandoverDevicesEventsPublisher } from './publishers/handover-devices-ev
 import { DisposeDevicesEventsPublisher } from './publishers/dispose-devices-events.publisher';
 import { DeviceEmployeeEventsPublisher } from './publishers/device-employee-events.publisher';
 import { MaintenanceTasksClient } from './clients/maintenance-tasks.client';
+import { UserEmployeesClient } from './clients/user-employee.client';
 @Global()
 @Module({
     imports: [
@@ -31,6 +32,7 @@ import { MaintenanceTasksClient } from './clients/maintenance-tasks.client';
         DisposeDevicesEventsPublisher,
         DeviceEmployeeEventsPublisher,
         MaintenanceTasksClient,
+        UserEmployeesClient,
     ],
     exports: [
         CategoryEventsPublisher,
@@ -42,5 +44,6 @@ import { MaintenanceTasksClient } from './clients/maintenance-tasks.client';
         DisposeDevicesEventsPublisher,
         DeviceEmployeeEventsPublisher,
         MaintenanceTasksClient,
+        UserEmployeesClient,
     ],
 }) export class MessagingModule {}

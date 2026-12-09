@@ -129,6 +129,9 @@ export class AcceptancesService {
 
     // cho m hoặc e nghiệm thu
     async confirm({ id, data, actor }: UpdateAcceptanceMsg): Promise<AcceptanceView> {
+        if (!data.status)
+            throw new BadRequestException('Acceptance status is required');
+
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM acceptance_reports
@@ -139,7 +142,7 @@ export class AcceptancesService {
             if (!acceptance) throw new NotFoundException('Acceptance report not found');
             if (acceptance.status !== AcceptanceStatus.PENDING)
                 throw new ForbiddenException('Acceptance report has already been confirmed');
-            if (!this.tasks.isRelatedToTask(acceptance.task_id, actor.employeeId))
+            if (!(await this.tasks.isRelatedToTask(acceptance.task_id, actor.employeeId)))
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
             const patch: Prisma.acceptance_reportsUpdateInput = { 

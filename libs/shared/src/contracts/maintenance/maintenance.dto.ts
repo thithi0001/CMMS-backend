@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
     IsBoolean, IsDateString,
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
@@ -6,6 +6,7 @@ import {
 } from 'class-validator';
 import { FindQueryDto } from '@app/shared/types/find-query';
 import { TaskStage, TaskTag, Priority, AcceptanceStatus, ProposalStatus } from './maintenance.enums';
+import { DeviceState } from '../device';
 
 export class CreateTaskDto {
     @IsString() title!: string;
@@ -25,15 +26,16 @@ export class UpdateTaskDto {
 
 export class ChangeTaskStageDto {
     @IsIn(Object.values(TaskStage)) newStage!: TaskStage;
+    @IsOptional() @IsIn(Object.values(DeviceState)) deviceNewState?: DeviceState;
 }
 
 export class AttachToTaskDto {
-    @IsInt() @Min(1) attachmentId!: number;
+    @Type(() => Number) @IsInt() @Min(1) attachmentId!: number;
 }
 
 export class FindTaskQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
-    @IsOptional() @IsInt() @Min(1) ticketId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) ticketId?: number;
     @IsOptional() @IsIn(Object.values(TaskTag)) tag?: TaskTag;
     @IsOptional() @IsIn(Object.values(TaskStage)) stage?: TaskStage;
 }
@@ -44,7 +46,7 @@ export class FindDeviceHistoryQueryDto {
 }
 
 export class CreateTicketDto {
-    @IsInt() @Min(1) deviceId!: number
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number
     @IsIn(Object.values(Priority)) priority?: Priority;
     @IsOptional() @IsString() description?: string;
     @IsOptional() @IsString() imgUrl?: string;
@@ -57,24 +59,24 @@ export class UpdateTicketDto {
 }
 
 export class FindTicketQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
-    @IsOptional() @IsBoolean() isConfirmed?: boolean;
-    @IsOptional() @IsBoolean() isResolved?: boolean;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isConfirmed?: boolean;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isResolved?: boolean;
     @IsOptional() @IsIn(Object.values(Priority)) priority?: Priority;
 }
 
 export class CreateAssigneeDto {
-    @IsInt() @Min(1) assigneeId!: number;
-    @IsInt() @Min(1) taskId!: number;
+    @Type(() => Number) @IsInt() @Min(1) assigneeId!: number;
+    @Type(() => Number) @IsInt() @Min(1) taskId!: number;
     @IsOptional() @IsDateString() deadline?: string;
 }
 
 export class FindAssigneeQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
 }
 
 export class CreateTaskProposalDto {
-    @IsInt() @Min(1) taskId!: number;
+    @Type(() => Number) @IsInt() @Min(1) taskId!: number;
     @IsOptional() @IsString() content?: string;
 }
 
@@ -84,12 +86,12 @@ export class UpdateTaskProposalDto {
 }
 
 export class FindTaskProposalQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
     @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateDamageReportDto {
-    @IsInt() @Min(1) taskId!: number;
+    @Type(() => Number) @IsInt() @Min(1) taskId!: number;
     @IsOptional() @IsString() content?: string;
 }
 
@@ -99,13 +101,13 @@ export class UpdateDamageReportDto {
 }
 
 export class FindDamageReportQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateDisposeProposalDto {
-    @IsInt() @Min(1) taskId!: number;
+    @Type(() => Number) @IsInt() @Min(1) taskId!: number;
     @IsOptional() @IsString() content?: string;
 }
 
@@ -115,23 +117,23 @@ export class UpdateDisposeProposalDto {
 }
 
 export class FindDisposeProposalQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
 }
 
 export class CreateAcceptanceDto {
-    @IsInt() @Min(1) taskId!: number;
+    @Type(() => Number) @IsInt() @Min(1) taskId!: number;
     @IsOptional() @IsString() content?: string;
 }
 
 export class UpdateAcceptanceDto {
     @IsOptional() @IsString() content?: string;
     @IsOptional() @IsString() review?: string;
-    @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
+    @IsOptional() @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
 }
 
 export class FindAcceptanceQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
     @IsOptional() @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
 }

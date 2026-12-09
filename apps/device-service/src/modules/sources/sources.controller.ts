@@ -1,10 +1,9 @@
 import { Controller } from "@nestjs/common";
 import { MessagePattern, Payload } from "@nestjs/microservices";
-import { DEVICE_SOURCE_CMD } from '@app/shared';
+import { DEVICE_SOURCE_CMD, FindDeviceSourceQueryDto } from '@app/shared';
 import type { 
     CreateDeviceSourceMsg,
     UpdateDeviceSourceMsg,
-    FindDeviceSourceQueryDto,
     DeleteDeviceSourceMsg,
 } from '@app/shared';
 import { DeviceSourcesService } from "./sources.service";

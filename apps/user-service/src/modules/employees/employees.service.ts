@@ -1,5 +1,5 @@
 import {
-    ConflictException, ForbiddenException, Injectable, NotFoundException, BadRequestException
+    ConflictException, ForbiddenException, Injectable, NotFoundException
 } from "@nestjs/common";
 import { 
     CreateEmployeeDto, CreateEmployeeMsg, 
@@ -8,6 +8,7 @@ import {
     UserView,
     Role,
     FindEmployeeQueryDto,
+    FindEmployeeMsg,
     Paginated,
     myParseDate,
 } from '@app/shared';
@@ -183,11 +184,12 @@ export class EmployeesService {
         };
     }
 
-    async getHistory(q: FindEmployeeQueryDto): Promise<Paginated<EmployeeView>> {
+    async getHistory({ q, actor }: FindEmployeeMsg): Promise<Paginated<EmployeeView>> {
         const { page = 1, limit = 20 } = q;
-        if (!q.userId) throw new BadRequestException('User id missing');
+        const canViewOtherEmployees = actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER;
+        const userId = canViewOtherEmployees ? q.userId ?? actor.sub : actor.sub;
         const where: Prisma.employeesWhereInput = {
-            user_id: q.userId
+            user_id: userId
         };
 
         const [total, history] = await this.prisma.$transaction([

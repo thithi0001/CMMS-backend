@@ -505,7 +505,7 @@ Mở file `apps/ai-assistant-service/prisma/migrations/<timestamp>_init/migratio
 2. **Cuối file**: index HNSW cho tìm kiếm cosine.
 
 ```sql
-CREATE INDEX document_chunks_embedding_idx
+CREATE INDEX idx_document_chunks_embedding_hnsw
   ON document_chunks USING hnsw (embedding vector_cosine_ops);
 ```
 

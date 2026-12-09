@@ -13,6 +13,7 @@ export * from './contracts/user';
 export * from './contracts/device';
 export * from './contracts/maintenance';
 export * from './contracts/inventory';
+export * from './contracts/notification';
 export * from './contracts/ai-assistant';
 export * from './contracts/audit';
 export * from './contracts/storage';

@@ -10,6 +10,8 @@ import {
     DeviceHistoryItem,
     myParseDate,
     TaskStage,
+    ChangeDeviceStateMsg,
+    DeviceState,
 } from '@app/shared';
 import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -20,12 +22,14 @@ import {
     toTaskView,
     toTicketView,
 } from '../views.mapper';
+import { DevicesClient } from '../../messaging/clients/devices.client';
 
 @Injectable()
 export class TasksService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: TaskEventsPublisher,
+        private readonly devices: DevicesClient,
     ) {}
 
     private readonly taskInclude = {
@@ -318,12 +322,20 @@ export class TasksService {
 
     async start({ id, actor }: TaskActionMsg): Promise<TaskView> {
         const task = await this.findById(id);
+        if (!task.deviceId) throw new BadRequestException('This task has no device');
         const isAssignedToTask = await this.isAssignedToTask(task.id, actor.employeeId);
         if (!isAssignedToTask)
             throw new UnauthorizedException('Unauthorized to perform this action');
 
         if (task.stage !== TaskStage.TODO)
             throw new ForbiddenException('Can only start a TODO task');
+
+        const msg: ChangeDeviceStateMsg = {
+            id: task.deviceId,
+            data: { newState: DeviceState.UNDER_MAINTENANCE },
+            actor,
+        }
+        await this.devices.deviceUnderMaintenance(msg);
 
         return this.changeStage(
             task.stage,
@@ -378,7 +390,7 @@ export class TasksService {
             throw new UnauthorizedException('Unauthorized to perform this action');
         if (task.stage !== TaskStage.CANCELLED)
             throw new ForbiddenException('Can only reopen a CANCELLED task');
-
+        // phải kiểm tra device của task có đang trong task khác đang thực hiện không
         return this.changeStage(
             task.stage, 
             { 

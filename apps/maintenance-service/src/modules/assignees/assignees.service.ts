@@ -78,7 +78,7 @@ export class AssigneesService {
             
             const assigneeRoleCode = (await this.employees.findById(dto.assigneeId)).user.role.code;
             if (assigneeRoleCode !== Role.TECHNICIAN)
-                throw new BadRequestException(`Cannot assign task to assigneeRoleCode}`);
+                throw new BadRequestException('Only technicians can be assigned to tasks');
 
             return tx.assignees.create({
                 data: {

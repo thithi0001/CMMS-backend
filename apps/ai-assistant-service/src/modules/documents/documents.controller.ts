@@ -1,11 +1,10 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { AI_CMD } from '@app/shared';
+import { AI_CMD, ListDocumentsQueryDto } from '@app/shared';
 import type {
 	ConfirmDocumentUploadMsg,
 	DocumentDownloadUrlMsg,
 	DocumentIdMsg,
-	ListDocumentsQueryDto,
 	RequestDocumentUploadMsg,
 } from '@app/shared';
 import { DocumentsService } from './documents.service';

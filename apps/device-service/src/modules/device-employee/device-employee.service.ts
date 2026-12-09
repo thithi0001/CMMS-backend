@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { toDeviceEmployeeView } from '../views.mapper';
 import { DevicesService } from '../devices/devices.service';
 import { isAllowedToChangeState } from '../device-state-machine';
+import { UserEmployeesClient } from '../../messaging/clients/user-employee.client';
 
 @Injectable()
 export class DeviceEmployeeService {
@@ -21,6 +22,7 @@ export class DeviceEmployeeService {
         private readonly prisma: PrismaService,
         private readonly devicesService: DevicesService,
         private readonly events: DeviceEmployeeEventsPublisher,
+        private readonly employees: UserEmployeesClient,
     ) {}
 
     private readonly deviceEmployeeInclude = {
@@ -28,6 +30,10 @@ export class DeviceEmployeeService {
     } satisfies Prisma.device_employeeInclude;
 
     async create({ dto, actor }: CreateDeviceEmployeeMsg): Promise<DeviceEmployeeView> {
+        const employee = await this.employees.findById(dto.employeeId);
+        if (employee.employee.endDate)
+            throw new ConflictException('Employee is no longer working');
+
         const inUse = await this.prisma.device_employee.findFirst({
             where: {
                 device_id: dto.deviceId,
@@ -107,7 +113,10 @@ export class DeviceEmployeeService {
                 where,
                 skip: (page - 1) * limit,
                 take: limit,
-                orderBy: { assigned_at: 'desc' },
+                orderBy: [
+                    { assigned_at: 'desc' },
+                    { created_at: 'desc' },
+                ],
                 include: this.deviceEmployeeInclude,
             }),
         ]);

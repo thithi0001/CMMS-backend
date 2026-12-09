@@ -3,7 +3,7 @@ import { Role } from "@app/shared/types/role";
 import { 
     CreateUserDto, UpdateUserDto, ChangePasswordDto,
     CreateDepartmentDto,
-    CreateEmployeeDto, EndEmployeeDto,
+    CreateEmployeeDto, EndEmployeeDto, FindEmployeeQueryDto,
     CreateExpertiseDto, AssignExpertiseDto
 } from './user.dto';
 
@@ -21,6 +21,7 @@ export interface CreateDepartmentMsg { dto: CreateDepartmentDto, actorId: number
 // === EMPLOYEES ===
 export interface CreateEmployeeMsg { dto: CreateEmployeeDto, actorId: number }
 export interface EndEmployeeMsg { id: number, data: EndEmployeeDto, actor: JwtPayload }
+export interface FindEmployeeMsg { q: FindEmployeeQueryDto, actor: JwtPayload }
 
 // === EXPERTISES ===
 export interface CreateExpertiseMsg { dto: CreateExpertiseDto, actorId: number }

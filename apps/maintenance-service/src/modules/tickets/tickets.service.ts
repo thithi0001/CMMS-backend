@@ -9,18 +9,22 @@ import {
     UpdateTicketMsg,
     TicketActionMsg,
     TaskStage,
+    FindDeviceHistoryMsg,
+    ChangeDeviceStateMsg,
+    DeviceState
 } from '@app/shared';
-import type { FindDeviceHistoryMsg, FindTicketQueryDto } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTicketView } from '../views.mapper';
+import { DevicesClient } from '../../messaging/clients/devices.client';
 
 @Injectable()
 export class TicketsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: TicketEventsPublisher,
+        private readonly devices: DevicesClient,
     ) {}
 
     async findById(id: number): Promise<TicketView> {
@@ -90,15 +94,36 @@ export class TicketsService {
     }
 
     async create({ dto, actor }: CreateTicketMsg): Promise<TicketView> {
-        // xét device có tồn tại và quyền sử dụng của actor 
-        const ticket = await this.prisma.tickets.create({
-            data: {
-                creator_id: actor.employeeId,
+        const device = await this.devices.findDeviceById(dto.deviceId);
+        if (device.currentUsage && device.currentUsage.employeeId !== actor.employeeId)
+            throw new ForbiddenException('You do not have permission to create ticket on this device');
+        
+        const existed = await this.prisma.tickets.findFirst({
+            where: {
                 device_id: dto.deviceId,
-                priority: dto.priority,
-                description: dto.description,
-                img_url: dto.imgUrl,
+                is_resolved: false,
             },
+            select: { id: true },
+        });
+        if (existed) throw new ConflictException('Device is currently in another ticket that has not been resolved yet');
+
+        const ticket = await this.prisma.$transaction(async tx => {
+            const msg: ChangeDeviceStateMsg = {
+                id: dto.deviceId,
+                data: { newState: DeviceState.BROKEN },
+                actor,
+            }
+            await this.devices.deviceBroken(msg);
+            
+            return tx.tickets.create({
+                data: {
+                    creator_id: actor.employeeId,
+                    device_id: dto.deviceId,
+                    priority: dto.priority,
+                    description: dto.description,
+                    img_url: dto.imgUrl,
+                },
+            });
         });
         const view = toTicketView(ticket);
         this.events.created(view, actor.sub);
@@ -180,13 +205,15 @@ export class TicketsService {
         if (ticket.isResolved) throw new ConflictException('Ticket is already resolved');
         const existed = await this.prisma.task_ticket.findFirst({
             where: {
+                ticket_id: id,
                 tasks: { OR: [
                     { stage: TaskStage.PASS },
                     { stage: TaskStage.FAIL },
                 ]},
             },
         });
-        if (!existed) throw new ConflictException('At least ONE Task associated with this Ticket has been evaluated');
+        if (!existed)
+            throw new ConflictException('At least one task associated with this ticket must be evaluated');
 
         const updated = await this.prisma.tickets.update({
             where: { id }, data: { is_resolved: true },

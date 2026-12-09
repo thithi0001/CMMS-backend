@@ -1,0 +1,65 @@
+@baseUrl = http://localhost:3000/api
+@username = 
+@password = 
+@accessToken = {{login.response.body.$.data.accessToken}}
+@notificationId = {{findMine.response.body.$.data.items[0].id}}
+@cursor = {{findMine.response.body.$.data.nextCursor}}
+@lastEventId = 0
+
+### Auth: login
+# Run this request first to obtain an access token for the requests below.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Notifications: list mine
+# @name findMine
+GET {{baseUrl}}/notifications?limit=1
+Authorization: Bearer {{accessToken}}
+
+### Notifications: list unread tickets
+GET {{baseUrl}}/notifications?limit=20&unreadOnly=true&tag=ticket
+Authorization: Bearer {{accessToken}}
+
+### Notifications: list next page
+# Run only when the previous list response contains a non-null nextCursor.
+GET {{baseUrl}}/notifications?limit=20&cursor={{cursor}}
+Authorization: Bearer {{accessToken}}
+
+### Notifications: unread count
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{accessToken}}
+
+### Notifications: mark one as read
+# Uses the first notification ID returned by "Notifications: list mine".
+PATCH {{baseUrl}}/notifications/1/read
+Authorization: Bearer {{accessToken}}
+
+### Notifications: mark all as read
+PATCH {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{}
+
+### Notifications: mark all tickets as read
+PATCH {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "tag": "ticket"
+}
+
+### Notifications: SSE stream
+# This request remains open while the stream is active.
+GET {{baseUrl}}/notifications/stream
+Authorization: Bearer {{accessToken}}
+Accept: text/event-stream
+Cache-Control: no-cache
+Last-Event-ID: {{lastEventId}}

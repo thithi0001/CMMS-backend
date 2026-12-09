@@ -21,9 +21,9 @@ export class ReRankingTicketJob
 
     constructor(private readonly prisma: PrismaService) {}
 
-    onApplicationBootstrap(): void {
-        void this.run();
+    async onApplicationBootstrap(): Promise<void> {
         this.interval = setInterval(() => void this.run(), RE_RANKING_INTERVAL_MS);
+        await this.run();
     }
 
     onModuleDestroy(): void {

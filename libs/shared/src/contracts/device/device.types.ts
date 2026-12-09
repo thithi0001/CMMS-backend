@@ -40,6 +40,10 @@ export interface DeviceView {
     category: { id: number; name: string; };
     manufacturer: { id: number; name: string; };
     supplier: { id: number; name: string; };
+    currentUsage?: {
+        id: number;
+        employeeId: number;
+    };
     code: string;
     model?: string;
     serialNumber?: string;

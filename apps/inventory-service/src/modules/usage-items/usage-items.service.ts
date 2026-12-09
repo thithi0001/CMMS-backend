@@ -351,9 +351,6 @@ export class UsageItemsService {
                     notInListItemIds.push(requested.itemId);
                     continue;
                 }
-                if (!existingDetails && requested.used !== undefined) {
-                    throw new BadRequestException(`Cannot set used quantity for item ${requested.itemId} before adding it`);
-                }
 
                 if (
                     requested.quantityToAdd !== undefined &&

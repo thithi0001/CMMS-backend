@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
-import { BUS_CLIENT, sendRpcRequest, DEVICE_EMPLOYEE_CMD } from '@app/shared';
-import type { DeviceEmployeeView } from '@app/shared';
+import { BUS_CLIENT, sendRpcRequest, EMPLOYEE_CMD } from '@app/shared';
+import type { UserView, EmployeeView } from '@app/shared';
 
 @Injectable()
-export class DeviceEmployeeClient {
+export class UserEmployeesClient {
     private readonly timeoutMs: number;
 
     constructor(
@@ -15,11 +15,17 @@ export class DeviceEmployeeClient {
         this.timeoutMs = Number(config.get('RPC_TIMEOUT_MS', 10000));
     }
 
-    async (): Promise<any> {
-        return sendRpcRequest<DeviceEmployeeView, number>(
+    async findById(id: number): Promise<{
+        user: UserView,
+        employee: EmployeeView,
+    }> {
+        return sendRpcRequest<{
+            user: UserView,
+            employee: EmployeeView,
+        }, number>(
             this.client,
-            DEVICE_EMPLOYEE_CMD.,
-            ,
+            EMPLOYEE_CMD.FIND_BY_ID,
+            id,
             this.timeoutMs,
         );
     }

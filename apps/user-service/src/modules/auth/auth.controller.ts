@@ -32,7 +32,7 @@ export class AuthController {
     }
 
     @MessagePattern(USER_CMD.FORGET_PASSWORD)
-    forgetPassword(@Payload() msg: any) {
+    forgetPassword(@Payload() msg: unknown) {
         return this.auth.forgetPassword(msg);
     }
 }
