@@ -182,12 +182,23 @@ export class UsersService {
             throw new ForbiddenException('ADMIN only');
         if (actor.sub === id)
             throw new ForbiddenException('Cannot deactivate yourself');
-        await this.findById(id);
 
-        const user = await this.prisma.users.update({
-            where: { id },
-            data: { is_active: false },
-            include: { roles: true },
+        const user = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM users 
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const existed = await tx.users.findUnique({
+                where: { id }, select: { is_active: true },
+            });
+            if (!existed) throw new NotFoundException('User not found');
+            
+            return tx.users.update({
+                where: { id },
+                data: { is_active: !existed.is_active },
+                include: { roles: true },
+            });
         });
         const view = toUserView(user);
         this.events.deactivated(view, actor.sub);
