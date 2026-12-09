@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotImplementedException, UnauthorizedException } from "@nestjs/common";
 import { JwtService, JwtSignOptions } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import * as bcrypt from 'bcryptjs';
@@ -151,9 +151,7 @@ export class AuthService {
         };
     }
 
-    async forgetPassword({ actorId, dto }: any) {
-        return {
-            message: 'Password reset successfully'
-        };
+    forgetPassword(_message: unknown): never {
+        throw new NotImplementedException('Password reset is not implemented');
     }
 }

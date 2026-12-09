@@ -98,8 +98,8 @@ export class CreateDepartmentDto {
 export class FindDepartmentQueryDto extends FindQueryDto {}
 
 export class CreateEmployeeDto {
-    @IsInt() @IsNotEmpty() userId!: number;
-    @IsInt() @IsNotEmpty() departmentId!: number;
+    @Type(() => Number) @IsInt() @IsNotEmpty() userId!: number;
+    @Type(() => Number) @IsInt() @IsNotEmpty() departmentId!: number;
     @IsString() @IsNotEmpty() position!: string;
     
     @Matches(/^\d{4}-\d{2}-\d{2}$/, {
@@ -146,6 +146,6 @@ export class CreateExpertiseDto {
 export class FindExpertiseQueryDto extends FindQueryDto {}
 
 export class AssignExpertiseDto {
-    @IsInt() @IsNotEmpty() userId!: number;
-    @IsInt() @IsNotEmpty() expertiseId!: number;
+    @Type(() => Number) @IsInt() @IsNotEmpty() userId!: number;
+    @Type(() => Number) @IsInt() @IsNotEmpty() expertiseId!: number;
 }

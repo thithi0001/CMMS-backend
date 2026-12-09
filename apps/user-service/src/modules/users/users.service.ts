@@ -181,7 +181,7 @@ export class UsersService {
         if (actor.roleCode !== Role.ADMIN)
             throw new ForbiddenException('ADMIN only');
         if (actor.sub === id)
-            throw new ForbiddenException('Cannot deactivate yourselve');
+            throw new ForbiddenException('Cannot deactivate yourself');
         await this.findById(id);
 
         const user = await this.prisma.users.update({

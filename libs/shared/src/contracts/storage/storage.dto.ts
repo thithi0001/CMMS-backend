@@ -10,7 +10,11 @@ export class RequestUploadDto {
 
 export class DownloadUrlQueryDto {
   @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true')
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
   @IsBoolean()
   download?: boolean; // true → trình duyệt tải về thay vì mở trực tiếp
 }

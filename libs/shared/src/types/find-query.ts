@@ -1,4 +1,4 @@
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { 
     IsOptional, IsInt, Min, Max, IsString, Matches, IsDateString,
     IsBoolean
@@ -25,7 +25,14 @@ export class FindQueryDto {
     @Max(100)
     userId?: number;
 
-    @IsOptional() @IsBoolean() me?: boolean;
+    @IsOptional()
+    @Transform(({ value }) => {
+        if (value === "true") return true;
+        if (value === "false") return false;
+        return value;
+    })
+    @IsBoolean()
+    me?: boolean;
     
     @IsOptional() @IsString() search?: string;
 

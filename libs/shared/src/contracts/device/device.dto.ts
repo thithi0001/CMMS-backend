@@ -1,3 +1,4 @@
+import { Transform, Type } from 'class-transformer';
 import {
     IsBoolean, IsDateString,
     IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString,
@@ -12,24 +13,24 @@ export class CreateCategoryDto {
     @IsString() @IsNotEmpty() name!: string;
     @IsString() @IsNotEmpty() code!: string;
     @IsOptional() @IsString() description?: string;
-    @IsOptional() @IsInt() @Min(1) intervalValue?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) intervalValue?: number;
     @IsOptional() @IsIn(Object.values(IntervalUnit)) intervalUnit?: IntervalUnit;
-    @IsOptional() @IsInt() @Min(1) depreciationPeriodMinMonths?: number;
-    @IsOptional() @IsInt() @Min(1) depreciationPeriodMaxMonths?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) depreciationPeriodMinMonths?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) depreciationPeriodMaxMonths?: number;
 }
 
 export class UpdateCategoryDto {
     @IsOptional() @IsString() name?: string;
     @IsOptional() @IsString() code?: string;
     @IsOptional() @IsString() description?: string;
-    @IsOptional() @IsInt() @Min(1) intervalValue?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) intervalValue?: number;
     @IsOptional() @IsIn(Object.values(IntervalUnit)) intervalUnit?: IntervalUnit;
-    @IsOptional() @IsInt() @Min(1) depreciationPeriodMinMonths?: number;
-    @IsOptional() @IsInt() @Min(1) depreciationPeriodMaxMonths?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) depreciationPeriodMinMonths?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) depreciationPeriodMaxMonths?: number;
 }
 
 export class FindCategoryQueryDto extends FindQueryDto {
-    @IsOptional() @IsBoolean() isActive?: boolean;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isActive?: boolean;
 }
 
 export class CreateDeviceSourceDto {
@@ -49,9 +50,9 @@ export class FindDeviceSourceQueryDto extends FindQueryDto {
 }
 
 export class CreateDeviceDto {
-    @IsNotEmpty() @IsInt() @Min(1) categoryId!: number;
-    @IsNotEmpty() @IsInt() @Min(1) manufacturerId!: number;
-    @IsNotEmpty() @IsInt() @Min(1) supplierId!: number;
+    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) categoryId!: number;
+    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) manufacturerId!: number;
+    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) supplierId!: number;
     @IsNotEmpty() @IsString() code!: string;
     @IsOptional() @IsString() model?: string;
     @IsOptional() @IsString() serialNumber?: string;
@@ -94,9 +95,9 @@ export class CreateDeviceDto {
 }
 
 export class UpdateDeviceDto {
-    @IsOptional() @IsInt() @Min(1) categoryId?: number;
-    @IsOptional() @IsInt() @Min(1) manufacturerId?: number;
-    @IsOptional() @IsInt() @Min(1) supplierId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) manufacturerId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) supplierId?: number;
     @IsOptional() @IsString() code?: string;
     @IsOptional() @IsString() model?: string;
     @IsOptional() @IsString() serialNumber?: string;
@@ -143,70 +144,70 @@ export class ChangeDeviceStateDto {
 }
 
 export class FindDeviceQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) categoryId?: number;
-    @IsOptional() @IsInt() @Min(1) manufacturerId?: number;
-    @IsOptional() @IsInt() @Min(1) supplierId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) manufacturerId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) supplierId?: number;
     @IsOptional() @IsIn(Object.values(DeviceState)) state?: DeviceState;
 }
 
 export class GetDeviceStateHistoryDto extends FindQueryDto {}
 
 export class CreateAssignDeviceDto {
-    @IsNotEmpty() @IsInt() @Min(1) categoryId!: number;
+    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) categoryId!: number;
     @IsNotEmpty() @IsString() reason!: string;
     @IsNotEmpty() @IsString() require!: string;
 }
 
 export class UpdateAssignDeviceDto {
-    @IsNotEmpty() @IsInt() @Min(1) categoryId?: number;
+    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
     @IsOptional() @IsString() reason?: string;
     @IsOptional() @IsString() require?: string;
     @IsOptional() @IsIn(Object.values(RequestStatus)) status?: RequestStatus;
 }
 
 export class FindAssignDeviceQueryDto extends FindQueryDto {
-    @IsOptional() @IsInt() @Min(1) categoryId?: number
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) categoryId?: number
     @IsOptional() @IsIn(Object.values(RequestStatus)) status?: RequestStatus;
 }
 
 export class CreateRetrieveDeviceDto {
-    @IsInt() @Min(1) deviceId!: number;
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
     @IsDateString() requiredTime!: string;
 }
 
 export class UpdateRetrieveDeviceDto {
     @IsOptional() @IsDateString() requiredTime?: string;
-    @IsOptional() @IsInt() @Min(1) handoverId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) handoverId?: number;
 }
 
 export class FindRetrieveDeviceQueryDto extends FindQueryDto {
-    @IsOptional() @IsBoolean() isConfirmed?: boolean;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isConfirmed?: boolean;
 }
 
 export class CreateHandoverDeviceDto {
-    @IsInt() @Min(1) deviceId!: number;
-    @IsInt() @Min(1) deliverId!: number;
-    @IsInt() @Min(1) receiverId!: number;
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
+    @Type(() => Number) @IsInt() @Min(1) deliverId!: number;
+    @Type(() => Number) @IsInt() @Min(1) receiverId!: number;
     @IsIn(Object.values(HandoverType)) type!: HandoverType;
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
 }
 
 export class UpdateHandoverDeviceDto {
-    @IsOptional() @IsInt() @Min(1) deliverId?: number;
-    @IsOptional() @IsInt() @Min(1) receiverId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deliverId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) receiverId?: number;
     @IsOptional() @IsIn(Object.values(HandoverType)) type?: HandoverType;
     @IsOptional() @IsDateString() handoveredAt?: string;
 }
 
 export class FindHandoverDeviceQueryDto extends FindQueryDto {
-    @IsOptional() @IsBoolean() isHandoverd?: boolean;
-    @IsOptional() @IsInt() @Min(1) taskId?: number;
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isHandoverd?: boolean;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @IsIn(Object.values(HandoverType)) type?: HandoverType;
 }
 
 export class CreateDisposeDeviceDto {
-    @IsInt() @Min(1) deviceId!: number;
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
     @IsOptional() @IsString() reason?: string;
     
     @Matches(/^\d{4}-\d{2}-\d{2}$/, {
@@ -228,8 +229,8 @@ export class CreateDisposeDeviceDto {
 export class FindDisposeDeviceQueryDto extends FindQueryDto {}
 
 export class CreateDeviceEmployeeDto {
-    @IsInt() @Min(1) deviceId!: number;
-    @IsInt() @Min(1) employeeId!: number;
+    @Type(() => Number) @IsInt() @Min(1) deviceId!: number;
+    @Type(() => Number) @IsInt() @Min(1) employeeId!: number;
     @IsOptional() @IsDateString() assignedAt?: string;
 }
 
@@ -239,7 +240,7 @@ export class UpdateDeviceEmployeeDto {
 }
 
 export class FindDeviceEmployeeQueryDto extends FindQueryDto {
-    @IsOptional() @IsBoolean() isReturned?: boolean;
-    @IsOptional() @IsInt() @Min(1) deviceId?: number;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isReturned?: boolean;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
 }
 
