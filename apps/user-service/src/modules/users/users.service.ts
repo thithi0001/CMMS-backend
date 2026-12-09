@@ -1,6 +1,7 @@
 import {
     ConflictException, ForbiddenException, Injectable, NotFoundException
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import {
     CreateUserMsg, DeactivateUserMsg, UpdateRoleMsg, UpdateUserMsg,
@@ -20,6 +21,7 @@ export class UsersService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: UserEventsPublisher,
+        private readonly config: ConfigService,
     ) {}
 
     // === Nội bộ ===
@@ -58,6 +60,11 @@ export class UsersService {
     }
 
     async createUser(dto: CreateUserDto): Promise<UserView> {
+        const defaultPassword = this.config.getOrThrow<string>('DEFAULT_PASSWORD');
+        if (!defaultPassword) {
+            throw new Error('DEFAULT_PASSWORD must be configured');
+        }
+
         const username = dto.username.toLowerCase();
         const email = dto.email.toLowerCase();
         const role = await this.resolveRole(dto.roleCode);
@@ -72,7 +79,7 @@ export class UsersService {
         const user = await this.prisma.users.create({
             data: {
                 username,
-                hashed_password: await bcrypt.hash(dto.password, 12),
+                hashed_password: await bcrypt.hash(defaultPassword, 12),
                 email,
                 role_id: role.id,
                 fullname: dto.fullname,

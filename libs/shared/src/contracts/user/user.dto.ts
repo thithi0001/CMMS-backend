@@ -14,11 +14,6 @@ export class CreateUserDto {
     @Matches(/^[a-zA-Z0-9_.]+$/, { message: 'username chỉ gồm chữ, số, dấu _ và .' })
     username!: string;
 
-    @IsString()
-    @MinLength(8)
-    @MaxLength(72) // giới hạn của bcrypt
-    password!: string;
-
     @IsEmail()
     email!: string;
 
