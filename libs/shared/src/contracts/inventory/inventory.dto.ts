@@ -56,14 +56,12 @@ export class CreateBatchDto {
     @Type(() => Number) @IsInt() @Min(1) itemId!: number;
     @Type(() => Number) @IsInt() @Min(1) quantity!: number;
     
-    @IsOptional()
     @IsString()
     @Matches(/^\d{1,16}(?:\.\d{1,2})?$/, {
         message: 'unitPrice phải không âm, tối đa 16 chữ số nguyên và 2 chữ số thập phân'
     })
     unitPrice!: string;
     
-    @IsOptional()
     @Matches(/^\d{4}-\d{2}-\d{2}$/, {
         message: 'importDate phải có định dạng YYYY-MM-DD',
     })

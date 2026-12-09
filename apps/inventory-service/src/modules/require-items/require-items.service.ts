@@ -183,6 +183,7 @@ export class RequireItemsService {
             });
             if (!r) throw new NotFoundException('Require items request not found');
             if (r.is_fulfilled) throw new ForbiddenException('This require items request has been fulfilled');
+            if (!r.is_confirmed) throw new ForbiddenException('This require items request must be confirmed first');
 
             return await tx.require_items.update({
                 where: { id },
