@@ -56,6 +56,7 @@ export class HandoverDevicesController {
         );
     }
 
+    @Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
     @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,

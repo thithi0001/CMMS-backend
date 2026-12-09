@@ -44,7 +44,6 @@ export class AssignDevicesController {
         );
     }
 
-    @Roles(Role.EMPLOYEE)
     @Post()
     create(
         @Body() dto: CreateAssignDeviceDto,
@@ -56,7 +55,6 @@ export class AssignDevicesController {
         );
     }
 
-    @Roles(Role.EMPLOYEE)
     @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
@@ -82,7 +80,6 @@ export class AssignDevicesController {
         );
     }
 
-    @Roles(Role.EMPLOYEE)
     @Delete(':id')
     delete(
         @Param('id', ParseIntPipe) id: number,
