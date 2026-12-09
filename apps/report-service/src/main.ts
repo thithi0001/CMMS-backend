@@ -2,10 +2,10 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { busServerOptions, QUEUES, RpcErrorFilter } from '@app/shared';
-import { ReportServiceModule } from './report-service.module';
+import { ReportModule } from './reports.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(ReportServiceModule);
+  const app = await NestFactory.create(ReportModule);
   const config = app.get(ConfigService);
 
   app.useGlobalPipes(
