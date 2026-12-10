@@ -7,6 +7,7 @@ import {
     FindDamageReportMsg,
     CreateDamageReportMsg,
     UpdateDamageReportMsg,
+    ConfirmDamageReportMsg,
     DeleteDamageReportMsg,
     ProposalStatus,
     TaskStage,
@@ -114,15 +115,15 @@ export class DamageReportsService {
             if (actor.employeeId !== report.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             if (report.status === ProposalStatus.APPROVED)
-                throw new ForbiddenException('Damage report has already been confirmed');
+                throw new ForbiddenException('Damage report has already been approved');
     
             // dành cho trường hợp update khi đã bị reject -> chuyển về pending để chờ xác nhận lại
             // hoặc đang pending
             const reportStatus = report.status as ProposalStatus;
-            const isApproved = (reportStatus === ProposalStatus.APPROVED);
+            const isRejected = (reportStatus === ProposalStatus.REJECTED);
             const patch: Prisma.damage_reportsUpdateInput = {
                 content: data.content,
-                ...(!isApproved && {
+                ...((isRejected && data.content) && {
                     status: ProposalStatus.PENDING,
                     confirmer_id: null,
                     confirmed_at: null,
@@ -147,8 +148,10 @@ export class DamageReportsService {
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateDamageReportMsg): Promise<DamageReportView> {
-        if (!data.status) throw new BadRequestException('Damage report status is required');
+    async confirm({ id, data, actor }: ConfirmDamageReportMsg): Promise<DamageReportView> {
+        if (data.status === ProposalStatus.PENDING) 
+            throw new BadRequestException('Cannot pending a damage report');
+
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM damage_reports
@@ -157,6 +160,9 @@ export class DamageReportsService {
             `;
             const report = await tx.damage_reports.findUnique({ where: { id }});
             if (!report) throw new NotFoundException('Damage report not found');
+            if (!report.updated_at 
+                || new Date(data.updatedAt).getTime() !== report.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (report.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Forbid to confirm this damage report');
             // chỉ cho e hoặc m xác nhận
