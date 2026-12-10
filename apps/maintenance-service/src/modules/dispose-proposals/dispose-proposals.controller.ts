@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from "@nestjs/microservices";
 import { DISPOSE_PROPOSAL_CMD } from "@app/shared";
 import type {
     CreateDisposeProposalMsg,
+    ConfirmDisposeProposalMsg,
     DeleteDisposeProposalMsg,
     FindDisposeProposalMsg,
     UpdateDisposeProposalMsg,
@@ -24,7 +25,7 @@ export class DisposeProposalsController {
     }
 
     @MessagePattern(DISPOSE_PROPOSAL_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateDisposeProposalMsg) {
+    confirm(@Payload() msg: ConfirmDisposeProposalMsg) {
         return this.disposeProposals.confirm(msg);
     }
 

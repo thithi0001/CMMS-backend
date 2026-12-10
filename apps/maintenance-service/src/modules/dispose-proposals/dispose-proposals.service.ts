@@ -4,6 +4,7 @@ import {
 import { 
     Role, Paginated,
     UpdateDisposeProposalMsg,
+    ConfirmDisposeProposalMsg,
     FindDisposeProposalMsg,
     CreateDisposeProposalMsg,
     DeleteDisposeProposalMsg,
@@ -130,11 +131,9 @@ export class DisposeProposalsService {
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateDisposeProposalMsg): Promise<DisposeProposalView> {
-        if (!data.status)
-            throw new BadRequestException('Proposal status is required');
+    async confirm({ id, data, actor }: ConfirmDisposeProposalMsg): Promise<DisposeProposalView> {
         if (data.status === ProposalStatus.PENDING)
-            throw new ConflictException('Cannot pending a dispose proposal');
+            throw new BadRequestException('Cannot pending a dispose proposal');
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -144,6 +143,9 @@ export class DisposeProposalsService {
             `;
             const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
+            if (!proposal.updated_at 
+                || new Date(data.updatedAt).getTime() !== proposal.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
