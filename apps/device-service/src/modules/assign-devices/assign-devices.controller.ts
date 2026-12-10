@@ -6,6 +6,7 @@ import type {
     FindAssignDeviceMsg,
     UpdateAssignDeviceMsg,
     DeleteAssignDeviceMsg,
+    ConfirmAssignDeviceMsg,
 } from '@app/shared';
 import { AssignDevicesService } from "./assign-devices.service";
 
@@ -24,7 +25,7 @@ export class AssignDevicesController {
     }
 
     @MessagePattern(ASSIGN_DEVICE_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateAssignDeviceMsg) {
+    confirm(@Payload() msg: ConfirmAssignDeviceMsg) {
         return this.assignDevices.confirm(msg);
     }
 

@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import type {
     AssignDeviceView,
+    ConfirmAssignDeviceMsg,
     CreateAssignDeviceMsg,
     DeleteAssignDeviceMsg,
     FindAssignDeviceMsg,
@@ -13,6 +14,7 @@ import type {
 import {
     ASSIGN_DEVICE_CMD,
     CreateAssignDeviceDto,
+    ConfirmAssignDeviceDto,
     FindAssignDeviceQueryDto,
     Role,
     UpdateAssignDeviceDto,
@@ -71,10 +73,10 @@ export class AssignDevicesController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateAssignDeviceDto,
+        @Body() dto: ConfirmAssignDeviceDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<AssignDeviceView, UpdateAssignDeviceMsg>(
+        return this.bus.send<AssignDeviceView, ConfirmAssignDeviceMsg>(
             ASSIGN_DEVICE_CMD.CONFIRM,
             { id, data: dto, actor },
         );

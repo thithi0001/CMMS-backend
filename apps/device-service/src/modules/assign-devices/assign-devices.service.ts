@@ -4,7 +4,7 @@ import {
     ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import {
-    AssignDeviceView, CreateAssignDeviceMsg, DeleteAssignDeviceMsg,
+    AssignDeviceView, ConfirmAssignDeviceMsg, CreateAssignDeviceMsg, DeleteAssignDeviceMsg,
     FindAssignDeviceMsg,
     Paginated, RequestStatus, Role, UpdateAssignDeviceMsg,
 } from '@app/shared';
@@ -111,7 +111,7 @@ export class AssignDevicesService {
             if (actor.employeeId !== assign.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            const category = data.categoryId? 
+            const category = data.categoryId ? 
                 await this.categoriesService.findById(data.categoryId) 
                 : undefined;
             
@@ -143,9 +143,9 @@ export class AssignDevicesService {
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateAssignDeviceMsg): Promise<AssignDeviceView> {
-        if (!data.status) 
-            throw new BadRequestException('Missing assign device request status');
+    async confirm({ id, data, actor }: ConfirmAssignDeviceMsg): Promise<AssignDeviceView> {
+        if (data.status === RequestStatus.PENDING)
+            throw new BadRequestException('Cannot pending an assign request status');
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -158,10 +158,11 @@ export class AssignDevicesService {
                 include: this.assignDeviceInclude,
             });
             if (!assign) throw new NotFoundException('Assign device request not found');
+            if (!assign.updated_at 
+                || new Date(data.updatedAt).getTime() !== assign.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (assign.status !== RequestStatus.PENDING)
                 throw new ForbiddenException('This assign device request has been confirmed');
-            if (data.status === RequestStatus.PENDING)
-                throw new ConflictException('Cannot pending an assign request status');
 
             return await tx.assign_devices.update({
                 where: { id },
