@@ -67,12 +67,10 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
             id: device.supplier_id,
             name: device.sources_devices_supplier_idTosources.name,
         },
-        currentUsage: currentEmployee
-            ? {
-                id: currentEmployee.id,
-                employeeId: currentEmployee.employee_id,
-            }
-            : undefined,
+        currentUsage: currentEmployee ? {
+            id: currentEmployee.id,
+            employeeId: currentEmployee.employee_id,
+        } : undefined,
         code: device.code,
         model: device.model || undefined,
         serialNumber: device.serial_number || undefined,

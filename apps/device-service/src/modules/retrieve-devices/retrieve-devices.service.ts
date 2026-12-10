@@ -3,25 +3,21 @@ import {
 } from '@nestjs/common';
 import {
     CreateRetrieveDeviceMsg, DeleteRetrieveDeviceMsg,
-    FindDeviceEmployeeQueryDto,
     FindRetrieveDeviceMsg,
     Paginated, RetrieveDeviceView, Role, UpdateRetrieveDeviceMsg,
     ConfirmRetrieveDeviceMsg,
-    DeviceEmployeeView,
 } from '@app/shared';
 import { RetrieveDevicesEventsPublisher } from '../../messaging/publishers/retrieve-devices-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toRetrieveDeviceView } from '../views.mapper';
 import { DevicesService } from '../devices/devices.service';
-import { DeviceEmployeeService } from '../device-employee/device-employee.service';
 
 @Injectable()
 export class RetrieveDevicesService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly devicesService: DevicesService,
-        private readonly deviceEmployeeService: DeviceEmployeeService,
         private readonly events: RetrieveDevicesEventsPublisher,
     ) {}
 
@@ -30,32 +26,18 @@ export class RetrieveDevicesService {
     } satisfies Prisma.retrieve_devicesInclude;
 
     async create({ dto, actor }: CreateRetrieveDeviceMsg): Promise<RetrieveDeviceView> {
-        await this.devicesService.findById(dto.deviceId);
-
-        const q: FindDeviceEmployeeQueryDto = {
-            limit: 1,
-            me: true,
-            isReturned: false,
-            deviceId: dto.deviceId,
-        };
-        const result = await this.deviceEmployeeService.findAll({ q, actor });
-        let existed: DeviceEmployeeView | undefined = undefined;
-        if (result.items.length === 0) {
+        const device = await this.devicesService.findById(dto.deviceId);
+        if (!device.currentUsage) {
             // thiết bị đang không được cấp phát cho ai 
             throw new ConflictException('Device is not in use');
-        } else {
-            // if (result.items.length > 1)
-            //     throw new ConflictException('Device is assign to multiple employee');
-            existed = result.items[0];
         }
         
         let confirmerId: number | undefined = undefined;
-        if (actor.employeeId === existed.employeeId) {
+        if (actor.employeeId === device.currentUsage.employeeId) {
             // hoàn trả
             // người yêu cầu có thể là bất cứ ai
             // miễn đang được cấp phát thiết bị
-            // và confimer để trống để cho admin hoặc manger
-            confirmerId = undefined;
+            // và confimer để trống để cho admin hoặc manger 
         } else {
             // thu hồi
             // người yêu cầu chỉ có thể là admin hoặc manager 
