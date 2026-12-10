@@ -3,16 +3,17 @@ import {
 } from '@nestjs/common';
 import type {
     CreateRetrieveDeviceMsg,
+    ConfirmRetrieveDeviceMsg,
     DeleteRetrieveDeviceMsg,
     FindRetrieveDeviceMsg,
     JwtPayload,
     Paginated,
-    RetrieveDeviceActionMsg,
     RetrieveDeviceView,
     UpdateRetrieveDeviceMsg,
 } from '@app/shared';
 import {
     CreateRetrieveDeviceDto,
+    ConfirmRetrieveDeviceDto,
     FindRetrieveDeviceQueryDto,
     RETRIEVE_DEVICE_CMD,
     Role,
@@ -20,7 +21,6 @@ import {
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
 
 @Controller('devices/retrieve')
 export class RetrieveDevicesController {
@@ -71,11 +71,12 @@ export class RetrieveDevicesController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ConfirmRetrieveDeviceDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<RetrieveDeviceView, RetrieveDeviceActionMsg>(
+        return this.bus.send<RetrieveDeviceView, ConfirmRetrieveDeviceMsg>(
             RETRIEVE_DEVICE_CMD.CONFIRM,
-            { id, actor },
+            { id, data: dto, actor },
         );
     }
 

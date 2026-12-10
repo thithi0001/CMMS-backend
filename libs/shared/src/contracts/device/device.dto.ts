@@ -4,7 +4,7 @@ import {
     IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString,
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
-import { FindQueryDto } from '@app/shared/types/find-query';
+import { ConfirmDto, FindQueryDto } from '@app/shared/types/dto';
 import { 
     DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType, 
 } from './device.enums';
@@ -159,10 +159,13 @@ export class CreateAssignDeviceDto {
 }
 
 export class UpdateAssignDeviceDto {
-    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
     @IsOptional() @IsString() reason?: string;
     @IsOptional() @IsString() require?: string;
-    @IsOptional() @IsIn(Object.values(RequestStatus)) status?: RequestStatus;
+}
+
+export class ConfirmAssignDeviceDto extends ConfirmDto {
+    @IsIn(Object.values(RequestStatus)) status!: RequestStatus;
 }
 
 export class FindAssignDeviceQueryDto extends FindQueryDto {
@@ -180,6 +183,8 @@ export class UpdateRetrieveDeviceDto {
     @IsOptional() @Type(() => Number) @IsInt() @Min(1) handoverId?: number;
 }
 
+export class ConfirmRetrieveDeviceDto extends ConfirmDto {}
+
 export class FindRetrieveDeviceQueryDto extends FindQueryDto {
     @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isConfirmed?: boolean;
 }
@@ -196,6 +201,9 @@ export class UpdateHandoverDeviceDto {
     @IsOptional() @Type(() => Number) @IsInt() @Min(1) deliverId?: number;
     @IsOptional() @Type(() => Number) @IsInt() @Min(1) receiverId?: number;
     @IsOptional() @IsIn(Object.values(HandoverType)) type?: HandoverType;
+}
+
+export class ConfirmHandoverDeviceDto extends ConfirmDto {
     @IsOptional() @IsDateString() handoveredAt?: string;
 }
 

@@ -1,11 +1,13 @@
 import {
-    ForbiddenException, Injectable, NotFoundException, UnauthorizedException
+    ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import {
     CreateRetrieveDeviceMsg, DeleteRetrieveDeviceMsg,
     FindDeviceEmployeeQueryDto,
     FindRetrieveDeviceMsg,
-    Paginated, RetrieveDeviceActionMsg, RetrieveDeviceView, Role, UpdateRetrieveDeviceMsg,
+    Paginated, RetrieveDeviceView, Role, UpdateRetrieveDeviceMsg,
+    ConfirmRetrieveDeviceMsg,
+    DeviceEmployeeView,
 } from '@app/shared';
 import { RetrieveDevicesEventsPublisher } from '../../messaging/publishers/retrieve-devices-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -29,22 +31,39 @@ export class RetrieveDevicesService {
 
     async create({ dto, actor }: CreateRetrieveDeviceMsg): Promise<RetrieveDeviceView> {
         await this.devicesService.findById(dto.deviceId);
-        
+
         const q: FindDeviceEmployeeQueryDto = {
             limit: 1,
             me: true,
             isReturned: false,
             deviceId: dto.deviceId,
         };
-        const result = (await this.deviceEmployeeService.findAll({ q, actor }))[0];
+        const result = await this.deviceEmployeeService.findAll({ q, actor });
+        let existed: DeviceEmployeeView | undefined = undefined;
+        if (result.items.length === 0) {
+            // thiết bị đang không được cấp phát cho ai 
+            throw new ConflictException('Device is not in use');
+        } else {
+            // if (result.items.length > 1)
+            //     throw new ConflictException('Device is assign to multiple employee');
+            existed = result.items[0];
+        }
         
         let confirmerId: number | undefined = undefined;
-        if (actor.roleCode === Role.EMPLOYEE) {
-            confirmerId = result.approverId
-        } else if (actor.roleCode === Role.MANAGER) {
-            confirmerId = result.employeeId
+        if (actor.employeeId === existed.employeeId) {
+            // hoàn trả
+            // người yêu cầu có thể là bất cứ ai
+            // miễn đang được cấp phát thiết bị
+            // và confimer để trống để cho admin hoặc manger
+            confirmerId = undefined;
+        } else {
+            // thu hồi
+            // người yêu cầu chỉ có thể là admin hoặc manager 
+            // chỉ định user đang được cấp phát thiết bị để confirm 
+            if (actor.roleCode !== Role.ADMIN && actor.roleCode !== Role.MANAGER)
+                throw new UnauthorizedException('Unauthorized to perform this action');
+            confirmerId = actor.employeeId
         }
-        if (!confirmerId) throw new NotFoundException('Confirmer not found');
         
         const retrieve = await this.prisma.retrieve_devices.create({
             data: {
@@ -144,7 +163,7 @@ export class RetrieveDevicesService {
         return view;
     }
 
-    async confirm({ id, actor }: RetrieveDeviceActionMsg): Promise<RetrieveDeviceView> {
+    async confirm({ id, data, actor }: ConfirmRetrieveDeviceMsg): Promise<RetrieveDeviceView> {
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM retrieve_devices
@@ -152,13 +171,25 @@ export class RetrieveDevicesService {
                 FOR UPDATE
             `;
             const retrieve = await tx.retrieve_devices.findUnique({
-                where: { id }, select: { confirmer_id: true, is_confirmed: true },
+                where: { id }, select: { confirmer_id: true, is_confirmed: true, updated_at: true },
             });
             if (!retrieve) throw new NotFoundException('Retrieve device request not found');
-            if (actor.employeeId !== retrieve.confirmer_id)
-                throw new UnauthorizedException('Unauthorized to perform this action');
+            if (!retrieve.updated_at 
+                || new Date(data.updatedAt).getTime() !== retrieve.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (retrieve.is_confirmed)
                 throw new ForbiddenException('Retrieve device request has been confirmed');
+            if (!retrieve.confirmer_id) {
+                // yêu cầu hoàn trả thì không có confirmer trước
+                // và chỉ có admin và manager mới được confirm yêu cầu hoàn trả
+                if (actor.roleCode !== Role.ADMIN && actor.roleCode !== Role.MANAGER)
+                    throw new UnauthorizedException('Unauthorized to perform this action');
+            } else {
+                // yêu cầu thu hồi thì có confirmer trước
+                // chỉ có user được chỉ định mới được confirm
+                if (actor.employeeId !== retrieve.confirmer_id)
+                    throw new UnauthorizedException('Unauthorized to perform this action');
+            }
 
             const updated = await tx.retrieve_devices.update({
                 where: { id }, data: { is_confirmed: true },
