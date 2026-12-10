@@ -9,6 +9,7 @@ import {
     UpdateRequireItemMsg,
     DeleteRequireItemMsg,
     RequireItemActionMsg,
+    ConfirmRequireItemMsg,
 } from '@app/shared';
 import { RequireItemEventsPublisher } from '../../messaging/publishers/require-item-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -104,21 +105,7 @@ export class RequireItemsService {
             if (actor.employeeId !== r.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
 
-            if (typeof data.itemId === 'number' && data.itemId !== r.item_id) {
-                const item = await tx.items.findUnique({ 
-                    where: { id: data.itemId },
-                    select: { id: true },
-                });
-                if (!item) throw new NotFoundException('Item not found');
-            }
-
             const patch: Prisma.require_itemsUpdateInput = {
-                ...(data.itemId === undefined 
-                    ? {} 
-                    : data.itemId === null 
-                        ? { items: { disconnect: true }} 
-                        : { items: { connect: { id: data.itemId }}}
-                ),
                 reason: data.reason,
                 requires: data.requires,
                 quantity: data.quantity,
@@ -142,7 +129,7 @@ export class RequireItemsService {
         return view;
     }
 
-    async confirm({ id, actor }: RequireItemActionMsg): Promise<RequireItemView> {
+    async confirm({ id, data, actor }: ConfirmRequireItemMsg): Promise<RequireItemView> {
         const confirmed = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM require_items
@@ -154,6 +141,9 @@ export class RequireItemsService {
                 where: { id }, include: this.requireItemInclude,
             });
             if (!r) throw new NotFoundException('Require items request not found');
+            if (!r.updated_at 
+                || new Date(data.updatedAt).getTime() !== r.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (r.is_confirmed) throw new ForbiddenException('This require items request has been confirmed');
 
             return await tx.require_items.update({

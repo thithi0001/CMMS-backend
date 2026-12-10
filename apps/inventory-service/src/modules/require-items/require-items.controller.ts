@@ -6,6 +6,7 @@ import type {
     UpdateRequireItemMsg,
     DeleteRequireItemMsg,
     RequireItemActionMsg,
+    ConfirmRequireItemMsg,
 } from '@app/shared';
 import { RequireItemsService } from './require-items.service';
 
@@ -39,7 +40,7 @@ export class RequireItemsController {
     }
 
     @MessagePattern(REQUIRE_ITEM_CMD.CONFIRM)
-    confirm(@Payload() msg: RequireItemActionMsg) {
+    confirm(@Payload() msg: ConfirmRequireItemMsg) {
         return this.requireItems.confirm(msg);
     }
 
