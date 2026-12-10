@@ -153,7 +153,7 @@ export class FindDeviceQueryDto extends FindQueryDto {
 export class GetDeviceStateHistoryDto extends FindQueryDto {}
 
 export class CreateAssignDeviceDto {
-    @IsNotEmpty() @Type(() => Number) @IsInt() @Min(1) categoryId!: number;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) categoryId?: number;
     @IsNotEmpty() @IsString() reason!: string;
     @IsNotEmpty() @IsString() require!: string;
 }

@@ -27,12 +27,16 @@ export class AssignDevicesService {
     } satisfies Prisma.assign_devicesInclude;
 
     async create({ dto, actor }: CreateAssignDeviceMsg): Promise<AssignDeviceView> {
-        const category = await this.categoriesService.findById(dto.categoryId);
+        if (dto.categoryId) {
+            await this.categoriesService.findById(dto.categoryId);
+        }
 
         const assign = await this.prisma.assign_devices.create({
             data: {
                 creator_id: actor.sub,
-                category_id: category.id,
+                ...(dto.categoryId && {
+                    categories: { connect: { id: dto.categoryId }},
+                }),
                 reason: dto.reason,
                 require: dto.require,
             },
