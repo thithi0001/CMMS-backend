@@ -2,6 +2,7 @@ import {
     Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
+    ConfirmHandoverDeviceMsg,
     CreateHandoverDeviceMsg,
     DeleteHandoverDeviceMsg,
     FindHandoverDeviceMsg,
@@ -12,6 +13,7 @@ import type {
 } from '@app/shared';
 import {
     CreateHandoverDeviceDto,
+    ConfirmHandoverDeviceDto,
     FindHandoverDeviceQueryDto,
     HANDOVER_DEVICE_CMD,
     Role,
@@ -72,10 +74,10 @@ export class HandoverDevicesController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateHandoverDeviceDto,
+        @Body() dto: ConfirmHandoverDeviceDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<HandoverDeviceView, UpdateHandoverDeviceMsg>(
+        return this.bus.send<HandoverDeviceView, ConfirmHandoverDeviceMsg>(
             HANDOVER_DEVICE_CMD.CONFIRM,
             { id, data: dto, actor },
         );

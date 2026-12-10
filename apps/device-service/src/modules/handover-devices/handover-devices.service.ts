@@ -4,7 +4,8 @@ import {
 } from '@nestjs/common';
 import {
     CreateHandoverDeviceMsg, DeleteHandoverDeviceMsg, FindHandoverDeviceMsg,
-    HandoverDeviceView, myParseDate, Paginated, Role, TaskStage, UpdateHandoverDeviceMsg,
+    ConfirmHandoverDeviceMsg, HandoverDeviceView, myParseDate, Paginated, Role, TaskStage,
+    UpdateHandoverDeviceMsg,
 } from '@app/shared';
 import { HandoverDevicesEventsPublisher } from '../../messaging/publishers/handover-devices-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -140,7 +141,7 @@ export class HandoverDevicesService {
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateHandoverDeviceMsg): Promise<HandoverDeviceView> {
+    async confirm({ id, data, actor }: ConfirmHandoverDeviceMsg): Promise<HandoverDeviceView> {
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM handover_devices
@@ -149,9 +150,12 @@ export class HandoverDevicesService {
             `;
             const handover = await tx.handover_devices.findUnique({
                 where: { id },
-                select: { is_handovered: true, receiver_id: true },
+                select: { is_handovered: true, receiver_id: true, updated_at: true },
             });
             if (!handover) throw new NotFoundException('Handover device request not found');
+            if (!handover.updated_at 
+                || new Date(data.updatedAt).getTime() !== handover.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (handover.is_handovered)
                 throw new ForbiddenException('This handover device request has been confirmed');
             if (actor.employeeId !== handover.receiver_id)
@@ -161,7 +165,8 @@ export class HandoverDevicesService {
                 where: { id },
                 data: {
                     is_handovered: true,
-                    handovered_at: myParseDate(data.handoveredAt, 'handover at') || new Date(),
+                    handovered_at: myParseDate(data.handoveredAt, 'handover at') 
+                        || new Date(),
                 },
                 include: this.handoverDeviceInclude,
             });
