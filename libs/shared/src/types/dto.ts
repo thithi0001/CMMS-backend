@@ -68,3 +68,7 @@ export class FindQueryDto {
     })
     below?: string;
 }
+
+export class ConfirmDto {
+    @IsDateString() updatedAt!: string;
+}

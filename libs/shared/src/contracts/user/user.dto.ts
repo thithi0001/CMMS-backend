@@ -5,7 +5,7 @@ import {
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
 import { Role } from '@app/shared/types/role';
-import { FindQueryDto } from '@app/shared/types/find-query';
+import { FindQueryDto } from '@app/shared/types/dto';
 
 export class CreateUserDto {
     @IsString()
