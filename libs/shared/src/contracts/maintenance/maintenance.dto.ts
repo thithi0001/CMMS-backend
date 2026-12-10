@@ -4,7 +4,7 @@ import {
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
-import { FindQueryDto } from '@app/shared/types/find-query';
+import { ConfirmDto, FindQueryDto } from '@app/shared/types/dto';
 import { TaskStage, TaskTag, Priority, AcceptanceStatus, ProposalStatus } from './maintenance.enums';
 import { DeviceState } from '../device';
 
@@ -58,6 +58,8 @@ export class UpdateTicketDto {
     @IsOptional() @IsString() imgUrl?: string;
 }
 
+export class ConfirmTicketDto extends ConfirmDto {}
+
 export class FindTicketQueryDto extends FindQueryDto {
     @IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
     @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isConfirmed?: boolean;
@@ -82,7 +84,10 @@ export class CreateTaskProposalDto {
 
 export class UpdateTaskProposalDto {
     @IsOptional() @IsString() content?: string;
-    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
+}
+
+export class ConfirmTaskProposalDto extends ConfirmDto {
+    @IsIn(Object.values(ProposalStatus)) status!: ProposalStatus;
 }
 
 export class FindTaskProposalQueryDto extends FindQueryDto {
@@ -97,7 +102,10 @@ export class CreateDamageReportDto {
 
 export class UpdateDamageReportDto {
     @IsOptional() @IsString() content?: string;
-    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
+}
+
+export class ConfirmDamageReportDto extends ConfirmDto {
+    @IsIn(Object.values(ProposalStatus)) status!: ProposalStatus;
 }
 
 export class FindDamageReportQueryDto extends FindQueryDto {
@@ -113,7 +121,10 @@ export class CreateDisposeProposalDto {
 
 export class UpdateDisposeProposalDto {
     @IsOptional() @IsString() content?: string;
-    @IsOptional() @IsIn(Object.values(ProposalStatus)) status?: ProposalStatus;
+}
+
+export class ConfirmDisposeProposalDto extends ConfirmDto {
+    @IsIn(Object.values(ProposalStatus)) status!: ProposalStatus;
 }
 
 export class FindDisposeProposalQueryDto extends FindQueryDto {
@@ -129,8 +140,11 @@ export class CreateAcceptanceDto {
 
 export class UpdateAcceptanceDto {
     @IsOptional() @IsString() content?: string;
+}
+
+export class ConfirmAcceptanceDto extends ConfirmDto {
     @IsOptional() @IsString() review?: string;
-    @IsOptional() @IsIn(Object.values(AcceptanceStatus)) status?: AcceptanceStatus;
+    @IsIn(Object.values(AcceptanceStatus)) status!: AcceptanceStatus;
 }
 
 export class FindAcceptanceQueryDto extends FindQueryDto {

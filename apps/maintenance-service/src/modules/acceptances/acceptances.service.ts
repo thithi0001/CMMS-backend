@@ -7,6 +7,7 @@ import {
     FindAcceptanceMsg,
     CreateAcceptanceMsg,
     UpdateAcceptanceMsg,
+    ConfirmAcceptanceMsg,
     DeleteAcceptanceMsg,
     TaskStage,
     AcceptanceStatus, 
@@ -128,10 +129,10 @@ export class AcceptancesService {
     }
 
     // cho m hoặc e nghiệm thu
-    async confirm({ id, data, actor }: UpdateAcceptanceMsg): Promise<AcceptanceView> {
-        if (!data.status)
-            throw new BadRequestException('Acceptance status is required');
-
+    async confirm({ id, data, actor }: ConfirmAcceptanceMsg): Promise<AcceptanceView> {
+        if (data.status === AcceptanceStatus.PENDING)
+            throw new BadRequestException('Cannot pending an acceptance request');
+        
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM acceptance_reports
@@ -140,6 +141,9 @@ export class AcceptancesService {
             `;
             const acceptance = await tx.acceptance_reports.findUnique({ where: { id }});
             if (!acceptance) throw new NotFoundException('Acceptance report not found');
+            if (!acceptance.updated_at 
+                || new Date(data.updatedAt).getTime() !== acceptance.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (acceptance.status !== AcceptanceStatus.PENDING)
                 throw new ForbiddenException('Acceptance report has already been confirmed');
             if (!(await this.tasks.isRelatedToTask(acceptance.task_id, actor.employeeId)))
