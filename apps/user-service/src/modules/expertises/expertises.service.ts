@@ -39,7 +39,7 @@ export class ExpertisesService {
     }
 
     async createExpertise(dto: CreateExpertiseDto): Promise<ExpertiseView> {
-        if (await this.prisma.expertises.findUnique({ where: { code: dto.code }}))
+        if (await this.prisma.expertises.findUnique({ where: { code: dto.code }, select: { id: true }}))
             throw new ConflictException('Expertise code already exists')
         
         const expertise = await this.prisma.expertises.create({
