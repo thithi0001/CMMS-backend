@@ -7,7 +7,7 @@ import {
     FindTicketMsg,
     CreateTicketMsg,
     UpdateTicketMsg,
-    TicketActionMsg,
+    TicketActionMsg, ConfirmTicketMsg,
     TaskStage,
     FindDeviceHistoryMsg,
     ChangeDeviceStateMsg,
@@ -170,7 +170,7 @@ export class TicketsService {
         return view;
     }
 
-    async confirm({ id, actor }: TicketActionMsg): Promise<TicketView> {
+    async confirm({ id, data, actor }: ConfirmTicketMsg): Promise<TicketView> {
         // chỉ cho admin với manager confirm 
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -180,8 +180,11 @@ export class TicketsService {
             `;
             const ticket = await tx.tickets.findUnique({ where: { id }});
             if (!ticket) throw new NotFoundException('Ticket not found');
+            if (!ticket.updated_at 
+                || new Date(data.updatedAt).getTime() !== ticket.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (ticket.is_confirmed)
-                throw new ForbiddenException('Forbid to update this ticket');
+                throw new ForbiddenException('Ticket has been confirmed');
     
             return tx.tickets.update({
                 where: { id }, 

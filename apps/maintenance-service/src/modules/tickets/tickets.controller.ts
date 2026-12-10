@@ -7,6 +7,7 @@ import type {
     FindDeviceHistoryMsg,
     FindTicketMsg,
     TicketActionMsg,
+    ConfirmTicketMsg,
     UpdateTicketMsg,
 } from '@app/shared';
 import { TicketsService } from "./tickets.service";
@@ -31,7 +32,7 @@ export class TicketsController {
     }
     
     @MessagePattern(TICKET_CMD.CONFIRM)
-    confirm(@Payload() msg: TicketActionMsg) {
+    confirm(@Payload() msg: ConfirmTicketMsg) {
         return this.tickets.confirm(msg);
     }
     
