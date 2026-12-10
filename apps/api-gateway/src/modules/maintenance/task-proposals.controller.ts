@@ -6,6 +6,7 @@ import type {
     CreateTaskProposalMsg,
     DeleteTaskProposalMsg,
     FindTaskProposalMsg,
+    ConfirmTaskProposalMsg,
     JwtPayload, Paginated,
     TaskProposalView,
     UpdateTaskProposalMsg,
@@ -14,6 +15,7 @@ import {
     Role, TASK_PROPOSAL_CMD,
     CreateTaskProposalDto,
     UpdateTaskProposalDto,
+    ConfirmTaskProposalDto,
     FindTaskProposalQueryDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
@@ -67,10 +69,10 @@ export class TaskProposalsController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateTaskProposalDto,
+        @Body() dto: ConfirmTaskProposalDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<TaskProposalView, UpdateTaskProposalMsg>(
+        return this.bus.send<TaskProposalView, ConfirmTaskProposalMsg>(
             TASK_PROPOSAL_CMD.CONFIRM, {
                 id, data: dto, actor
             }
