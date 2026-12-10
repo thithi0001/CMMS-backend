@@ -60,22 +60,29 @@ export class UsersService {
     }
 
     async createUser(dto: CreateUserDto): Promise<UserView> {
+        const username = dto.username.toLowerCase();
+        const email = dto.email.toLowerCase();
+
+        const existed = await this.prisma.users.findFirst({
+            where: { OR: [
+                { username },
+                { email },
+            ]},
+            select: {
+                username: true,
+                email: true,
+            },
+        });
+        if (existed) {
+            if (existed.username === username) throw new ConflictException('Username existed');
+            if (existed.email === email) throw new ConflictException('Email has been used');
+        }
+
         const defaultPassword = this.config.getOrThrow<string>('DEFAULT_PASSWORD');
         if (!defaultPassword) {
             throw new Error('DEFAULT_PASSWORD must be configured');
         }
-
-        const username = dto.username.toLowerCase();
-        const email = dto.email.toLowerCase();
         const role = await this.resolveRole(dto.roleCode);
-
-        if (await this.prisma.users.findUnique({ where: { username }})) {
-            throw new ConflictException('Username existed');
-        }
-        if (await this.prisma.users.findUnique({ where: { email }})) {
-            throw new ConflictException('Email has been used');
-        }
-
         const user = await this.prisma.users.create({
             data: {
                 username,

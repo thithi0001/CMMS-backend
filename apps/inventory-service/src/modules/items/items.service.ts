@@ -91,6 +91,11 @@ export class ItemsService implements OnModuleDestroy {
     }
 
     async create({ dto, actor }: CreateItemMsg): Promise<ItemView> {
+        const existed = await this.prisma.items.findUnique({ 
+            where: { code: dto.code }, select: { id: true },
+        });
+        if (existed) throw new ConflictException('Item code already exists');
+        
         const item = await this.prisma.$transaction(async tx => {
             const sourceIds = [...new Set([
                 dto.manufacturerId,

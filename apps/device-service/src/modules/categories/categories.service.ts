@@ -23,6 +23,11 @@ export class CategoriesService {
 
     // === RPC ===
     async create({ dto, actor }: CreateCategoryMsg): Promise<CategoryView> {
+        const existed = await this.prisma.categories.findUnique({ 
+            where: { code: dto.code }, select: { id: true },
+        });
+        if (existed) throw new ConflictException('Category code already exists');
+        
         const max = dto.depreciationPeriodMaxMonths;
         const min = dto.depreciationPeriodMinMonths;
         if (max && min && max < min)

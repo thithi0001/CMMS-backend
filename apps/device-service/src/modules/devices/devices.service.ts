@@ -96,6 +96,11 @@ export class DevicesService implements OnModuleDestroy {
 
     // === RPC ===
     async create({ dto, actor }: CreateDeviceMsg): Promise<DeviceView> {
+        const existed = await this.prisma.devices.findUnique({ 
+            where: { code: dto.code }, select: { id: true },
+        });
+        if (existed) throw new ConflictException('Device code already exists');
+
         const device = await this.prisma.$transaction(async tx => {
             const category = await this.categoriesService.findById(dto.categoryId);
 

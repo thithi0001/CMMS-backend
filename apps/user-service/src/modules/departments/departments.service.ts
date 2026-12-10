@@ -19,7 +19,7 @@ export class DepartmentsService {
     ) {}
 
     async createDepartment(dto: CreateDepartmentDto): Promise<DepartmentView> {
-        if (await this.prisma.departments.findUnique({ where: { code: dto.code } })) {
+        if (await this.prisma.departments.findUnique({ where: { code: dto.code }, select: { id: true }})) {
             throw new ConflictException('Department code already exists');
         }
         
