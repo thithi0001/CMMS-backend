@@ -8,7 +8,7 @@ import { AuditsModule } from './modules/audits.module';
     imports: [
         ConfigModule.forRoot({
             isGlobal: true,
-            envFilePath: ['apps/user-service/.env', '.env'],
+            envFilePath: ['apps/audit-service/.env', '.env'],
         }),
         PrismaModule,
         MessagingModule,
