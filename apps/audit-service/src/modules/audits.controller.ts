@@ -10,10 +10,10 @@ import { AuditsService } from "./audits.service";
 export class AuditsController {
     constructor(private readonly audits: AuditsService) {}
 
-    @MessagePattern(AUDIT_CMD.CREATE)
-    create(@Payload() msg: CreateAuditMsg) {
-        return this.audits.create(msg);
-    }
+    // @MessagePattern(AUDIT_CMD.CREATE)
+    // create(@Payload() msg: CreateAuditMsg) {
+    //     return this.audits.create(msg);
+    // }
 
     @MessagePattern(AUDIT_CMD.FIND_ALL)
     findAll(@Payload() msg: FindAuditMsg) {

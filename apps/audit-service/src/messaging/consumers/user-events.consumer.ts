@@ -6,12 +6,29 @@ import {
     EMPLOYEE_EVT,
     EXPERTISE_EVT,
     PASSWORD_RESET_EVT,
+    UserRoleChangedPayload,
 } from '@app/shared';
-import { EventEnvelope } from '@app/shared';
+import type { AuditDetail, EventEnvelope } from '@app/shared';
+import { AuditsService } from "../../modules/audits.service";
 
 @Controller()
-export class DeviceEventsConsumer {
-    private readonly logger = new Logger(DeviceEventsConsumer.name);
+export class UserEventsConsumer {
+    private readonly logger = new Logger(UserEventsConsumer.name);
 
-   
+    constructor(
+        private readonly auditsService: AuditsService
+    ) {}
+
+    @EventPattern(USER_EVT.ROLE_CHANGED)
+    async onUserRoleChanged(@Payload() event: EventEnvelope<UserRoleChangedPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'user',
+            action: 'change user role',
+            entityType: 'users',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Đổi role người dùng',
+        };
+        await this.auditsService.create(event, auditSource);
+    }
 }
