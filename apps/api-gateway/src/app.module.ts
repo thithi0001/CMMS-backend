@@ -12,6 +12,7 @@ import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { AuditsModule } from './modules/audit/audits.module';
 
 @Module({
     imports: [
@@ -34,6 +35,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
         InventoryModule,
         AiAssistantModule,
         NotificationsModule,
+        AuditsModule,
     ],
     providers: [
         { provide: APP_GUARD, useClass: JwtAuthGuard },
