@@ -112,9 +112,9 @@ export class ExpertisesService {
         };
     }
 
-    async create({ dto, actorId }: CreateExpertiseMsg): Promise<ExpertiseView> {
+    async create({ dto, actor }: CreateExpertiseMsg): Promise<ExpertiseView> {
         const expertise = await this.createExpertise(dto);
-        this.events.created(expertise, actorId);
+        this.events.created(expertise, actor);
         return expertise;
     }
 
@@ -139,7 +139,7 @@ export class ExpertisesService {
         });
 
         const view = toAssignExpertiseView(assigned);
-        this.events.assigned(view, actor.sub);
+        this.events.assigned(view, actor);
 
         return {
             user,
@@ -168,7 +168,7 @@ export class ExpertisesService {
         });
 
         const view = toAssignExpertiseView(revoked, new Date());
-        this.events.revoked(view, actor.sub);
+        this.events.revoked(view, actor);
 
         return {
             user,

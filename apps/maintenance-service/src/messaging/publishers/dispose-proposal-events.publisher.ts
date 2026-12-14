@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class DisposeProposalEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -28,37 +29,37 @@ export class DisposeProposalEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(d: DisposeProposalView, actorId: number) {
+    created(d: DisposeProposalView, actor: JwtPayload) {
         this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.CREATED, {
             proposalId: d.id,
             creatorId: d.creatorId,
             taskId: d.taskId
-        }, actorId);
+        }, actor);
     }
 
-    updated(d: DisposeProposalView, changedFields: string[], actorId: number) {
+    updated(d: DisposeProposalView, changedFields: string[], actor: JwtPayload) {
         this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.UPDATED, {
             proposalId: d.id,
             creatorId: d.creatorId,
             taskId: d.taskId,
             changedFields
-        }, actorId);
+        }, actor);
     }
     
-    confirmed(d: DisposeProposalView, actorId: number) {
+    confirmed(d: DisposeProposalView, actor: JwtPayload) {
         this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.UPDATED, {
             proposalId: d.id,
             creatorId: d.creatorId,
             taskId: d.taskId
-        }, actorId);
+        }, actor);
     }
     
-    deleted(d: DisposeProposalView, actorId: number) {
+    deleted(d: DisposeProposalView, actor: JwtPayload) {
         this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.DELETED, {
             proposalId: d.id,
             creatorId: d.creatorId,
             taskId: d.taskId
-        }, actorId);
+        }, actor);
     }
     
 }

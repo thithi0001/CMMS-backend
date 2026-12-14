@@ -99,7 +99,7 @@ export class DamageReportsService {
         });
 
         const view = toDamageReportView(report);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
     
@@ -144,7 +144,7 @@ export class DamageReportsService {
 
         const view = toDamageReportView(result.report);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -179,7 +179,7 @@ export class DamageReportsService {
         });
         
         const view = toDamageReportView(result);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -202,7 +202,7 @@ export class DamageReportsService {
         });
 
         const view = toDamageReportView(result.report);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

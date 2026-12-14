@@ -54,7 +54,7 @@ export class CategoriesService {
             },
         });
         const view = toCategoryView(category);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -150,7 +150,7 @@ export class CategoriesService {
         
         const view = toCategoryView(result.category);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
     
@@ -174,7 +174,7 @@ export class CategoriesService {
 
         const view = toCategoryView(result.category);
         if (result.newlyDeleted)
-            this.events.deleted(view, actor.sub);
+            this.events.deleted(view, actor);
         return view;
     }
 }

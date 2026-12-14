@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class RequireItemEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.INVENTORY, data, actorId 
+            type, source: SERVICES.INVENTORY, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,40 +30,40 @@ export class RequireItemEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(r: RequireItemView, actorId: number) {
+    created(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.CREATED, {
             requireId: r.id,
             creatorId: r.creatorId
-        }, actorId);
+        }, actor);
     }
 
-    updated(r: RequireItemView, changedFields: string[], actorId: number) {
+    updated(r: RequireItemView, changedFields: string[], actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.UPDATED, {
             requireId: r.id,
             creatorId: r.creatorId,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    confirmed(r: RequireItemView, actorId: number) {
+    confirmed(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.CONFIRMED, {
             requireId: r.id,
             creatorId: r.creatorId
-        }, actorId);
+        }, actor);
     }
 
-    fulfilled(r: RequireItemView, actorId: number) {
+    fulfilled(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.FULFILLED, {
             requireId: r.id,
             creatorId: r.creatorId
-        }, actorId);
+        }, actor);
     }
 
-    deleted(r: RequireItemView, actorId: number) {
+    deleted(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.DELETED, {
             requireId: r.id,
             creatorId: r.creatorId
-        }, actorId);
+        }, actor);
     }
 
 }

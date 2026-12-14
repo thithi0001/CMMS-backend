@@ -143,7 +143,7 @@ export class ItemsService implements OnModuleDestroy {
             });
         });
         const view = await this.toItemView(item);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -175,7 +175,7 @@ export class ItemsService implements OnModuleDestroy {
             include: this.itemInclude,
         });
         const view = await this.toItemView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+        this.events.updated(view, changedFields, actor);
         return view;
     }
 

@@ -34,9 +34,9 @@ export class DepartmentsService {
     }
 
     // === RPC ===
-    async create({ dto, actorId }: CreateDepartmentMsg): Promise<DepartmentView> {
+    async create({ dto, actor }: CreateDepartmentMsg): Promise<DepartmentView> {
         const department = await this.createDepartment(dto);
-        this.events.created(department, actorId);
+        this.events.created(department, actor);
         return department;
     }
 

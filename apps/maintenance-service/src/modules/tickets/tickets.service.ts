@@ -126,7 +126,7 @@ export class TicketsService {
             });
         });
         const view = toTicketView(ticket);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -166,7 +166,7 @@ export class TicketsService {
         
         const view = toTicketView(result.ticket);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -196,7 +196,7 @@ export class TicketsService {
         });
         
         const view = toTicketView(result);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -222,7 +222,7 @@ export class TicketsService {
             where: { id }, data: { is_resolved: true },
         });
         const view = toTicketView(updated);
-        this.events.resolved(view, actor.sub);
+        this.events.resolved(view, actor);
         return view;
     }
 
@@ -245,7 +245,7 @@ export class TicketsService {
         });
         
         const view = toTicketView(result.ticket);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 

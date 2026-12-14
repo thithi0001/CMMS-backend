@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class DamageReportEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -28,37 +29,37 @@ export class DamageReportEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(a: DamageReportView, actorId: number) {
+    created(a: DamageReportView, actor: JwtPayload) {
         this.publish<DamageReportEventPayload>(DAMAGE_REPORT_EVT.CREATED, {
             reportId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
 
-    updated(a: DamageReportView, changedFields: string[], actorId: number) {
+    updated(a: DamageReportView, changedFields: string[], actor: JwtPayload) {
         this.publish<DamageReportEventPayload>(DAMAGE_REPORT_EVT.UPDATED, {
             reportId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId,
             changedFields
-        }, actorId);
+        }, actor);
     }
     
-    confirmed(a: DamageReportView, actorId: number) {
+    confirmed(a: DamageReportView, actor: JwtPayload) {
         this.publish<DamageReportEventPayload>(DAMAGE_REPORT_EVT.CONFIRMED, {
             reportId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
     
-    deleted(a: DamageReportView, actorId: number) {
+    deleted(a: DamageReportView, actor: JwtPayload) {
         this.publish<DamageReportEventPayload>(DAMAGE_REPORT_EVT.DELETED, {
             reportId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
     
 }

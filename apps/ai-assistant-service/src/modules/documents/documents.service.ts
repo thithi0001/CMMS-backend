@@ -141,7 +141,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 		this.events.documentUploaded(
 			{ documentId: id, fileName: document.file_name, sizeBytes },
-			actor.sub,
+			actor,
 		);
 		setImmediate(() => void this.process(id));
 		return this.get({ id });

@@ -48,7 +48,7 @@ export class HandoverDevicesService {
         });
 
         const view = toHandoverDeviceView(handover);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -137,7 +137,7 @@ export class HandoverDevicesService {
         
         const view = toHandoverDeviceView(result.handover);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -174,7 +174,7 @@ export class HandoverDevicesService {
         });
 
         const view = toHandoverDeviceView(result.handover);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -205,7 +205,7 @@ export class HandoverDevicesService {
         });
 
         const view = toHandoverDeviceView(result.handover);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

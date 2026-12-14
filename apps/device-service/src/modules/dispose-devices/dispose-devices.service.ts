@@ -55,7 +55,7 @@ export class DisposeDevicesService {
         });
 
         const view = toDisposeDeviceView(result.disposal);
-        this.events.disposed(view, actor.sub);
+        this.events.disposed(view, actor);
         return view;
     }
 

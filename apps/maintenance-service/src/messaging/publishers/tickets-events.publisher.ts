@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class TicketEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,46 +30,46 @@ export class TicketEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(t: TicketView, actorId: number) {
+    created(t: TicketView, actor: JwtPayload) {
         this.publish<TicketEventPayload>(TICKET_EVT.CREATED, {
             ticketId: t.id,
             creatorId: t.creatorId,
             deviceId: t.deviceId
-        }, actorId);
+        }, actor);
     }
 
-    updated(t: TicketView, changedFields: string[], actorId: number) {
+    updated(t: TicketView, changedFields: string[], actor: JwtPayload) {
         this.publish<TicketEventPayload>(TICKET_EVT.UPDATED, {
             ticketId: t.id,
             creatorId: t.creatorId,
             deviceId: t.deviceId,
             changedFields
-        }, actorId);
+        }, actor);
     }
     
-    confirmed(t: TicketView, actorId: number) {
+    confirmed(t: TicketView, actor: JwtPayload) {
         this.publish<TicketEventPayload>(TICKET_EVT.CONFIRMED, {
             ticketId: t.id,
             creatorId: t.creatorId,
             deviceId: t.deviceId,
             confirmerId: t.confirmerId
-        }, actorId);
+        }, actor);
     }
 
-    resolved(t: TicketView, actorId: number) {
+    resolved(t: TicketView, actor: JwtPayload) {
         this.publish<TicketEventPayload>(TICKET_EVT.RESOLVED, {
             ticketId: t.id,
             creatorId: t.creatorId,
             deviceId: t.deviceId,
             confirmerId: t.confirmerId
-        }, actorId);
+        }, actor);
     }
 
-    deleted(t: TicketView, actorId: number) {
+    deleted(t: TicketView, actor: JwtPayload) {
         this.publish<TicketEventPayload>(TICKET_EVT.DELETED, {
             ticketId: t.id,
             creatorId: t.creatorId,
             deviceId: t.deviceId
-        }, actorId);
+        }, actor);
     }
 }

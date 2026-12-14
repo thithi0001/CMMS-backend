@@ -45,7 +45,7 @@ export class UsersController {
     ) {
         return this.bus.send<UserView, CreateUserMsg>(
             USER_CMD.CREATE, {
-                dto, actorId: actor.sub
+                dto, actor
             }
         );
     }

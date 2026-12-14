@@ -44,7 +44,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(assign);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -139,7 +139,7 @@ export class AssignDevicesService {
 
         const view = toAssignDeviceView(result.assign);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -176,7 +176,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -202,7 +202,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(result.assign);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

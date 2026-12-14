@@ -89,7 +89,7 @@ export class AssigneesService {
         });
 
         const view = toAssigneeView(assignee);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -117,7 +117,7 @@ export class AssigneesService {
         });
         
         const view = toAssigneeView(result.assignee);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

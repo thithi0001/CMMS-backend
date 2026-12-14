@@ -55,7 +55,7 @@ export class TasksService {
             include: this.taskInclude,
         });
         const view = toTaskView(task);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
     
@@ -249,7 +249,7 @@ export class TasksService {
 
         const view = toTaskView(result.task);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
     
@@ -284,7 +284,7 @@ export class TasksService {
         });
 
         const view = toTaskView(result.task);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 
@@ -316,7 +316,7 @@ export class TasksService {
             });
         });
         const view = toTaskView(updated);
-        this.events.stageChanged(view, oldStage, actor.sub);
+        this.events.stageChanged(view, oldStage, actor);
         return view;
     }
 

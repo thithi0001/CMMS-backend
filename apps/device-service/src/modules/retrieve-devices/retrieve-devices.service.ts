@@ -57,7 +57,7 @@ export class RetrieveDevicesService {
             include: this.retrieveDeviceInclude,
         });
         const view = toRetrieveDeviceView(retrieve);
-        this.events.created(view, actor.sub, actor.roleCode);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -141,7 +141,7 @@ export class RetrieveDevicesService {
         
         const view = toRetrieveDeviceView(result.retrieve);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub, actor.roleCode);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -181,7 +181,7 @@ export class RetrieveDevicesService {
         });
 
         const view = toRetrieveDeviceView(result.updated);
-        this.events.confirmed(view, actor.sub, actor.roleCode);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -205,7 +205,7 @@ export class RetrieveDevicesService {
             return { retrieve };
         });
         const view = toRetrieveDeviceView(result.retrieve);
-        this.events.deleted(view, actor.sub, actor.roleCode);
+        this.events.deleted(view, actor);
         return view;
     }
 }

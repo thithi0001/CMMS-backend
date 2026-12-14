@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class AssigneeEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -28,20 +29,20 @@ export class AssigneeEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(a: AssigneeView, actorId: number) {
+    created(a: AssigneeView, actor: JwtPayload) {
         this.publish<AssigneeEventPayload>(ASSIGNEE_EVT.CREATED, {
             id: a.id,
             assigneeId: a.assigneeId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
     
-    deleted(a: AssigneeView, actorId: number) {
+    deleted(a: AssigneeView, actor: JwtPayload) {
         this.publish<AssigneeEventPayload>(ASSIGNEE_EVT.DELETED, {
             id: a.id,
             assigneeId: a.assigneeId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
     
 }

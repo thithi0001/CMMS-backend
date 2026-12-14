@@ -267,7 +267,7 @@ export class UsageItemsService {
         });
         
         const view = result.list ? toUsageItemView(result.list) : null;
-        if (view) this.events.created(view, actor.sub);
+        if (view) this.events.created(view, actor);
         return {
             view,
             successfulItems: result.successfulItems,
@@ -435,7 +435,7 @@ export class UsageItemsService {
             this.events.itemsUpdated(
                 view,
                 result.successfulItems.map(item => item.itemId),
-                actor.sub,
+                actor,
             );
         }
 
@@ -562,7 +562,7 @@ export class UsageItemsService {
 
         const view = toUsageItemView(result.list);
         // dùng newlyBlocked để ngăn không phát sự kiện nhiều lần 
-        if (result.newlyBlocked) this.events.blocked(view, actor.sub);
+        if (result.newlyBlocked) this.events.blocked(view, actor);
         return view;
     }
     

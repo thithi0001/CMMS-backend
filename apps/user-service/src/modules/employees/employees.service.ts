@@ -85,12 +85,12 @@ export class EmployeesService {
     }
 
     // === RPC ===
-    async create({ dto, actorId }: CreateEmployeeMsg): Promise<{
+    async create({ dto, actor }: CreateEmployeeMsg): Promise<{
         user: UserView,
         employee: EmployeeView,
     }> {
         const res = await this.createEmployee(dto);
-        this.events.created(res.employee, actorId);
+        this.events.created(res.employee, actor);
         return res;
     }
 
@@ -110,7 +110,7 @@ export class EmployeesService {
         const view = toEmployeeView(employee);
         const user = await this.usersService.findById(employee.user_id);
         
-        this.events.ended(view, actor.sub);
+        this.events.ended(view, actor);
         return {
             user, 
             employee: view,

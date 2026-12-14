@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class HandoverDevicesEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({
-            type, source: SERVICES.DEVICE, data, actorId
+            type, source: SERVICES.DEVICE, data, actor
         });
 
         this.bus.emit(type, event).subscribe({
@@ -28,40 +29,40 @@ export class HandoverDevicesEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(handover: HandoverDeviceView, actorId: number) {
+    created(handover: HandoverDeviceView, actor: JwtPayload) {
         this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.CREATED, {
             handoverDeviceId: handover.id,
             deviceCode: handover.device.code,
             creatorId: handover.creatorId,
             taskId: handover.taskId
-        }, actorId);
+        }, actor);
     }
 
-    updated(handover: HandoverDeviceView, changedFields: string[], actorId: number) {
+    updated(handover: HandoverDeviceView, changedFields: string[], actor: JwtPayload) {
         this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.UPDATED, {
             handoverDeviceId: handover.id,
             deviceCode: handover.device.code,
             creatorId: handover.creatorId,
             taskId: handover.taskId,
             changedFields,
-        }, actorId);
+        }, actor);
     }
 
-    confirmed(handover: HandoverDeviceView, actorId: number) {
+    confirmed(handover: HandoverDeviceView, actor: JwtPayload) {
         this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.UPDATED, {
             handoverDeviceId: handover.id,
             deviceCode: handover.device.code,
             creatorId: handover.creatorId,
             taskId: handover.taskId
-        }, actorId);
+        }, actor);
     }
 
-    deleted(handover: HandoverDeviceView, actorId: number) {
+    deleted(handover: HandoverDeviceView, actor: JwtPayload) {
         this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.DELETED, {
             handoverDeviceId: handover.id,
             deviceCode: handover.device.code,
             creatorId: handover.creatorId,
             taskId: handover.taskId,
-        }, actorId);
+        }, actor);
     }
 }

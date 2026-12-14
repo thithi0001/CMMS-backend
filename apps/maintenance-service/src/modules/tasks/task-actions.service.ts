@@ -106,7 +106,7 @@ export class TaskActionsService {
         });
 
         const view = toTaskView(result);
-        this.events.ticketAttached(view, data.attachmentId, actor.sub);
+        this.events.ticketAttached(view, data.attachmentId, actor);
         return view;
     }
 
@@ -161,7 +161,7 @@ export class TaskActionsService {
         });
 
         const view = toTaskView(result);
-        this.events.deviceAttached(view, data.attachmentId, actor.sub);
+        this.events.deviceAttached(view, data.attachmentId, actor);
         return view;    
     }
 }

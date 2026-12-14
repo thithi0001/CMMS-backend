@@ -39,7 +39,7 @@ export class DepartmentsController {
     ) {
         return this.bus.send<DepartmentView, CreateDepartmentMsg>(
             DEPARTMENT_CMD.CREATE, {
-                dto, actorId: actor.sub
+                dto, actor
             }
         );
     }

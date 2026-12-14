@@ -109,7 +109,7 @@ export class BatchesService {
             return batch;
         });
         const view = toBatchView(batch);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 

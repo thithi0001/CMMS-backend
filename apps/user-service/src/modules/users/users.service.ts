@@ -100,9 +100,9 @@ export class UsersService {
     }
 
     // === RPC ===
-    async create({ dto, actorId }: CreateUserMsg): Promise<UserView> {
+    async create({ dto, actor }: CreateUserMsg): Promise<UserView> {
         const user = await this.createUser(dto);
-        this.events.created(user, actorId);
+        this.events.created(user, actor);
         return user;
     }
 
@@ -165,7 +165,7 @@ export class UsersService {
             include: { roles: true },
         });
         const view = toUserView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+        this.events.updated(view, changedFields, actor);
         return view;
     }
 
@@ -187,7 +187,7 @@ export class UsersService {
 
         const view = toUserView(user);
         if (current.role_id !== role.id)
-            this.events.roleChanged(view, current.roles.code, role.code, actor.sub);
+            this.events.roleChanged(view, current.roles.code, role.code, actor);
         return view;
     }
 
@@ -215,7 +215,7 @@ export class UsersService {
             });
         });
         const view = toUserView(user);
-        this.events.deactivated(view, actor.sub);
+        this.events.deactivated(view, actor);
         return view;
     }
 

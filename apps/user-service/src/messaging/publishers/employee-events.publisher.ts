@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.USER, data, actorId 
+            type, source: SERVICES.USER, data, actor 
         });
 
         this.bus.emit(type, event).subscribe({
@@ -28,7 +29,7 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(e: EmployeeView, actorId: number) {
+    created(e: EmployeeView, actor: JwtPayload) {
         this.publish<EmployeeEventPayload>(EMPLOYEE_EVT.CREATED, {
             employeeId: e.id,
             userId: e.userId,
@@ -36,10 +37,10 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
             position: e.position,
             startDate: e.startDate,
             endDate: e.endDate,
-        }, actorId);
+        }, actor);
     }
     
-    ended(e: EmployeeView, actorId: number) {
+    ended(e: EmployeeView, actor: JwtPayload) {
         this.publish<EmployeeEventPayload>(EMPLOYEE_EVT.ENDED, {
             employeeId: e.id,
             userId: e.userId,
@@ -47,6 +48,6 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
             position: e.position,
             startDate: e.startDate,
             endDate: e.endDate,
-        }, actorId);
+        }, actor);
     }
 }

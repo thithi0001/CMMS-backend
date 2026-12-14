@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import {
@@ -21,8 +22,8 @@ export class AiEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    documentUploaded(payload: AiDocumentUploadedPayload, actorId: number) {
-        this.publish(AI_EVT.DOCUMENT_UPLOADED, payload, actorId);
+    documentUploaded(payload: AiDocumentUploadedPayload, actor: JwtPayload) {
+        this.publish(AI_EVT.DOCUMENT_UPLOADED, payload, actor);
     }
 
     documentReady(payload: AiDocumentReadyPayload) {
@@ -33,12 +34,12 @@ export class AiEventsPublisher implements OnApplicationBootstrap {
         this.publish(AI_EVT.DOCUMENT_FAILED, payload);
     }
 
-    questionAsked(payload: AiQuestionAskedPayload) {
-        this.publish(AI_EVT.QUESTION_ASKED, payload, payload.userId);
+    questionAsked(payload: AiQuestionAskedPayload, actor: JwtPayload) {
+        this.publish(AI_EVT.QUESTION_ASKED, payload, actor);
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
-        const event = buildEvent({ type, source: SERVICES.AI_ASSISTANT, data, actorId });
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
+        const event = buildEvent({ type, source: SERVICES.AI_ASSISTANT, data, actor });
         this.bus.emit(type, event).subscribe({
             error: (error: unknown) => {
                 const message = error instanceof Error ? error.message : String(error);

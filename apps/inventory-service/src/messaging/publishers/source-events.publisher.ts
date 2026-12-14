@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class InventorySourceEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.INVENTORY, data, actorId 
+            type, source: SERVICES.INVENTORY, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,26 +30,26 @@ export class InventorySourceEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(s: InventorySourceView, actorId: number) {
+    created(s: InventorySourceView, actor: JwtPayload) {
         this.publish<InventorySourceEventPayload>(INVENTORY_SOURCE_EVT.CREATED, {
             sourceId: s.id,
             sourceCode: s.code
-        }, actorId);
+        }, actor);
     }
 
-    updated(s: InventorySourceView, changedFields: string[], actorId: number) {
+    updated(s: InventorySourceView, changedFields: string[], actor: JwtPayload) {
         this.publish<InventorySourceEventPayload>(INVENTORY_SOURCE_EVT.UPDATED, {
             sourceId: s.id,
             sourceCode: s.code,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    deleted(s: InventorySourceView, actorId: number) {
+    deleted(s: InventorySourceView, actor: JwtPayload) {
         this.publish<InventorySourceEventPayload>(INVENTORY_SOURCE_EVT.DELETED, {
             sourceId: s.id,
             sourceCode: s.code
-        }, actorId);
+        }, actor);
     }
 
 }

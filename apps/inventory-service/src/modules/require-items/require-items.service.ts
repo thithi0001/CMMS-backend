@@ -87,7 +87,7 @@ export class RequireItemsService {
             include: this.requireItemInclude,
         });
         const view = toRequireItemView(r);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -125,7 +125,7 @@ export class RequireItemsService {
 
         const view = toRequireItemView(result.r);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -156,7 +156,7 @@ export class RequireItemsService {
             });
         });
         const view = toRequireItemView(confirmed);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -182,7 +182,7 @@ export class RequireItemsService {
             });
         });
         const view = toRequireItemView(confirmed);
-        this.events.fulfilled(view, actor.sub);
+        this.events.fulfilled(view, actor);
         return view;
     }
 
@@ -207,7 +207,7 @@ export class RequireItemsService {
             });
         });
         const view = toRequireItemView(deleted);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

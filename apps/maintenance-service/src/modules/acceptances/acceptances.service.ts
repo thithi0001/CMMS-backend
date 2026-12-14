@@ -90,7 +90,7 @@ export class AcceptancesService {
         });
 
         const view = toAcceptanceView(result.acceptance);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -124,7 +124,7 @@ export class AcceptancesService {
         
         const view = toAcceptanceView(result.acceptance);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -170,7 +170,7 @@ export class AcceptancesService {
 
         const view = toAcceptanceView(result.acceptance);
         if (result.changedFields.length)
-            this.events.confirmed(view, result.changedFields, actor.sub);
+            this.events.confirmed(view, result.changedFields, actor);
         return view;
     }
 
@@ -193,7 +193,7 @@ export class AcceptancesService {
         });
 
         const view = toAcceptanceView(result.acceptance);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

@@ -63,7 +63,7 @@ export class ExpertisesController {
     ) {
         return this.bus.send<ExpertiseView, CreateExpertiseMsg>(
             EXPERTISE_CMD.CREATE, {
-                dto, actorId: actor.sub
+                dto, actor
             }
         );
     }

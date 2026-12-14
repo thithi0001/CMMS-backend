@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class TaskProposalEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -28,37 +29,37 @@ export class TaskProposalEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(t: TaskProposalView, actorId: number) {
+    created(t: TaskProposalView, actor: JwtPayload) {
         this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.CREATED, {
             proposalId: t.id,
             creatorId: t.creatorId,
             taskId: t.taskId
-        }, actorId);
+        }, actor);
     }
 
-    updated(t: TaskProposalView, changedFields: string[], actorId: number) {
+    updated(t: TaskProposalView, changedFields: string[], actor: JwtPayload) {
         this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.UPDATED, {
             proposalId: t.id,
             creatorId: t.creatorId,
             taskId: t.taskId,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    confirmed(t: TaskProposalView, actorId: number) {
+    confirmed(t: TaskProposalView, actor: JwtPayload) {
         this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.UPDATED, {
             proposalId: t.id,
             creatorId: t.creatorId,
             taskId: t.taskId
-        }, actorId);
+        }, actor);
     }
     
-    deleted(t: TaskProposalView, actorId: number) {
+    deleted(t: TaskProposalView, actor: JwtPayload) {
         this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.DELETED, {
             proposalId: t.id,
             creatorId: t.creatorId,
             taskId: t.taskId
-        }, actorId);
+        }, actor);
     }
     
 }

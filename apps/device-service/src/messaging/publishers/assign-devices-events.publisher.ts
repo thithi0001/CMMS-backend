@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class AssignDevicesEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({
-            type, source: SERVICES.DEVICE, data, actorId
+            type, source: SERVICES.DEVICE, data, actor
         });
 
         this.bus.emit(type, event).subscribe({
@@ -28,32 +29,32 @@ export class AssignDevicesEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(assign: AssignDeviceView, actorId: number) {
+    created(assign: AssignDeviceView, actor: JwtPayload) {
         this.publish<AssignDevicePayload>(ASSIGN_DEVICE_EVT.CREATED, {
             assignDeviceId: assign.id,
             creatorId: assign.creatorId,
-        }, actorId);
+        }, actor);
     }
 
-    updated(assign: AssignDeviceView, changedFields: string[], actorId: number) {
+    updated(assign: AssignDeviceView, changedFields: string[], actor: JwtPayload) {
         this.publish<AssignDevicePayload>(ASSIGN_DEVICE_EVT.UPDATED, {
             assignDeviceId: assign.id,
             creatorId: assign.creatorId,
             changedFields,
-        }, actorId);
+        }, actor);
     }
 
-    confirmed(assign: AssignDeviceView, actorId: number) {
+    confirmed(assign: AssignDeviceView, actor: JwtPayload) {
         this.publish<AssignDevicePayload>(ASSIGN_DEVICE_EVT.CONFIRMED, {
             assignDeviceId: assign.id,
             creatorId: assign.creatorId,
-        }, actorId);
+        }, actor);
     }
 
-    deleted(assign: AssignDeviceView, actorId: number) {
+    deleted(assign: AssignDeviceView, actor: JwtPayload) {
         this.publish<AssignDevicePayload>(ASSIGN_DEVICE_EVT.DELETED, {
             assignDeviceId: assign.id,
             creatorId: assign.creatorId,
-        }, actorId);
+        }, actor);
     }
 }

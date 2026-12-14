@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class AcceptanceEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -28,38 +29,38 @@ export class AcceptanceEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(a: AcceptanceView, actorId: number) {
+    created(a: AcceptanceView, actor: JwtPayload) {
         this.publish<AcceptanceEventPayload>(ACCEPTANCE_EVT.CREATED, {
             acceptanceId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
 
-    updated(a: AcceptanceView, changedFields: string[], actorId: number) {
+    updated(a: AcceptanceView, changedFields: string[], actor: JwtPayload) {
         this.publish<AcceptanceEventPayload>(ACCEPTANCE_EVT.UPDATED, {
             acceptanceId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId,
             changedFields
-        }, actorId);
+        }, actor);
     }
     
-    confirmed(a: AcceptanceView, changedFields: string[], actorId: number) {
+    confirmed(a: AcceptanceView, changedFields: string[], actor: JwtPayload) {
         this.publish<AcceptanceEventPayload>(ACCEPTANCE_EVT.CONFIRMED, {
             acceptanceId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId,
             changedFields
-        }, actorId);
+        }, actor);
     }
     
-    deleted(a: AcceptanceView, actorId: number) {
+    deleted(a: AcceptanceView, actor: JwtPayload) {
         this.publish<AcceptanceEventPayload>(ACCEPTANCE_EVT.DELETED, {
             acceptanceId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId
-        }, actorId);
+        }, actor);
     }
     
 }

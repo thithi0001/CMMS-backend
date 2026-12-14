@@ -47,7 +47,7 @@ export class AuthController {
     ) {
         return this.bus.send<{ message: string }, ChangePasswordMsg>(
             USER_CMD.CHANGE_PASSWORD, {
-            actorId: user.sub,
+            actor: user,
             dto,
         });
     }

@@ -92,7 +92,7 @@ export class TaskProposalsService {
         });
 
         const view = toTaskProposalView(proposal);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -125,7 +125,7 @@ export class TaskProposalsService {
         
         const view = toTaskProposalView(result.proposal);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -161,7 +161,7 @@ export class TaskProposalsService {
         });
         
         const view = toTaskProposalView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
     
@@ -184,7 +184,7 @@ export class TaskProposalsService {
         });
 
         const view = toTaskProposalView(result.proposal);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

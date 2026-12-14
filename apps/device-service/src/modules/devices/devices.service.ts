@@ -158,7 +158,7 @@ export class DevicesService implements OnModuleDestroy {
         });
 
         const view = await this.toDeviceView(device);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -303,7 +303,7 @@ export class DevicesService implements OnModuleDestroy {
 
         const view = await this.toDeviceView(result.device);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -341,7 +341,7 @@ export class DevicesService implements OnModuleDestroy {
         });
         
         const view = await this.toDeviceView(result.updated);
-        this.events.stateChanged(view, result.oldState, actor.sub);
+        this.events.stateChanged(view, result.oldState, actor);
         return view;
     }
 

@@ -1,4 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import type { JwtPayload } from '../types/jwt-payload';
+
+export interface EventActor {
+  id: number;
+  employeeId: number;
+  code: string;
+  role: JwtPayload['roleCode'];
+}
 
 export interface EventEnvelope<T = unknown> {
   eventId: string;
@@ -6,7 +14,7 @@ export interface EventEnvelope<T = unknown> {
   type: string;
   source: string;
   occurredAt: string;
-  actorId?: number;
+  actor?: EventActor;
   data: T;
 }
 
@@ -14,7 +22,7 @@ export function buildEvent<T>(params: {
   type: string;
   source: string;
   data: T;
-  actorId?: number;
+  actor?: JwtPayload;
   correlationId?: string;
 }): EventEnvelope<T> {
   return {
@@ -23,7 +31,12 @@ export function buildEvent<T>(params: {
     type: params.type,
     source: params.source,
     occurredAt: new Date().toISOString(),
-    actorId: params.actorId,
+    actor: params.actor && {
+      id: params.actor.sub,
+      employeeId: params.actor.employeeId,
+      code: params.actor.username,
+      role: params.actor.roleCode,
+    },
     data: params.data,
   };
 }

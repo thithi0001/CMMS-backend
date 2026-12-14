@@ -74,7 +74,7 @@ export class DeviceEmployeeService {
         });
 
         const view = toDeviceEmployeeView(deviceEmployee);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -171,7 +171,7 @@ export class DeviceEmployeeService {
         });
 
         const view = toDeviceEmployeeView(updated);
-        this.events.returned(view, newState, actor.sub);
+        this.events.returned(view, newState, actor);
         return view;
     }
 }

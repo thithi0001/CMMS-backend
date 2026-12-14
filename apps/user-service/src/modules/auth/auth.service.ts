@@ -69,7 +69,7 @@ export class AuthService {
         };
         const { accessToken, refreshToken } = await this.generateTokens(payload);
         const view = toUserView(user);
-        this.events.loggedIn(view);
+        this.events.loggedIn(view, payload);
         return {
             accessToken,
             refreshToken,
@@ -133,8 +133,8 @@ export class AuthService {
         return { accessToken, refreshToken };
     }
     
-    async changePassword({ actorId, dto }: ChangePasswordMsg) {
-        const user = await this.users.findUserById(actorId);
+    async changePassword({ actor, dto }: ChangePasswordMsg) {
+        const user = await this.users.findUserById(actor.sub);
         const correctPassword = user ? 
             await bcrypt.compare(dto.currentPassword, user.hashed_password) : 
             false;
@@ -155,10 +155,10 @@ export class AuthService {
         }
 
         await this.users.setPassword(
-            actorId,
+            actor.sub,
             await bcrypt.hash(newPassword, 12)
         );
-        this.events.passwordChanged(actorId, user.username);
+        this.events.passwordChanged(actor);
         return {
             message: 'Password changed successfully'
         };

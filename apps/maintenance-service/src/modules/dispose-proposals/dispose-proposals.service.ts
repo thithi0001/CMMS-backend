@@ -94,7 +94,7 @@ export class DisposeProposalsService {
         });
 
         const view = toDisposeProposalView(proposal);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -127,7 +127,7 @@ export class DisposeProposalsService {
         
         const view = toDisposeProposalView(result.proposal);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -163,7 +163,7 @@ export class DisposeProposalsService {
         });
         
         const view = toDisposeProposalView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
     
@@ -186,7 +186,7 @@ export class DisposeProposalsService {
         });
 
         const view = toDisposeProposalView(result.proposal);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

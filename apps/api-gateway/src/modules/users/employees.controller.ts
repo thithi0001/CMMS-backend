@@ -85,7 +85,7 @@ export class EmployeesController {
             employee: EmployeeView,
         }, CreateEmployeeMsg>(
             EMPLOYEE_CMD.CREATE, {
-                dto, actorId: actor.sub
+                dto, actor
             }
         );
     }
