@@ -1,9 +1,10 @@
 import {
-  Body, Controller, Delete, Get, Param, 
+  Body, Controller, Get, Param, 
   ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
-    CreateUserMsg, DeactivateUserMsg,
+    CreateUserMsg,
+    SetUserActiveMsg, 
     FindUserByIdMsg, 
     JwtPayload, Paginated, 
     UpdateRoleMsg, 
@@ -91,13 +92,26 @@ export class UsersController {
     }
 
     @Roles(Role.ADMIN)
-    @Delete(':id')
+    @Patch(':id/deactivate')
     deactivate(
         @Param('id', ParseIntPipe) id: number,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<UserView, DeactivateUserMsg>(
+        return this.bus.send<UserView, SetUserActiveMsg>(
             USER_CMD.DEACTIVATE, {
+                id, actor
+            }
+        );
+    }
+
+    @Roles(Role.ADMIN)
+    @Patch(':id/activate')
+    activate(
+        @Param('id', ParseIntPipe) id: number,
+        @CurrentUser() actor: JwtPayload,
+    ) {
+        return this.bus.send<UserView, SetUserActiveMsg>(
+            USER_CMD.ACTIVATE, {
                 id, actor
             }
         );

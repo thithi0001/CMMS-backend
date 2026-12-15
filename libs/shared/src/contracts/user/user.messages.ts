@@ -13,7 +13,7 @@ export interface FindUserByIdMsg { id: number }
 export interface UpdateUserMsg { id: number, data: UpdateUserDto, actor: JwtPayload }
 export interface UpdateRoleMsg { id: number, roleCode: Role, actor: JwtPayload }
 export interface ChangePasswordMsg { actor: JwtPayload, dto: ChangePasswordDto }
-export interface DeactivateUserMsg { id: number; actor: JwtPayload }
+export interface SetUserActiveMsg { id: number; actor: JwtPayload }
 
 // === DEPARTMENTS ===
 export interface CreateDepartmentMsg { dto: CreateDepartmentDto, actor: JwtPayload }

@@ -194,7 +194,8 @@
 | USER-C-001 | Tạo người dùng | POST /api/users | 6 | 1/5 |
 | USER-U-001 | Cập nhật người dùng | PATCH /api/users/:id | 6 | 1/5 |
 | USER-S-001 | Cập nhật vai trò người dùng | PATCH /api/users/:id/role | 6 | 1/5 |
-| USER-D-001 | Vô hiệu hóa người dùng | DELETE /api/users/:id | 6 | 1/5 |
+| USER-D-001 | Vô hiệu hóa người dùng | PATCH /api/users/:id/deactivate | 6 | 1/5 |
+| USER-A-001 | Kích hoạt người dùng | PATCH /api/users/:id/activate | 6 | 1/5 |
 
 ### Audit và Report — kiểm thử dự kiến, chưa có route Gateway
 

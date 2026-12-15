@@ -80,4 +80,12 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
             roleId: u.role.id,
         }, actor);
     }
+
+    activated(u: UserView, actor: JwtPayload) {
+        this.publish<UserEventPayload>(USER_EVT.ACTIVATED, {
+            userId: u.id,
+            username: u.username,
+            roleId: u.role.id,
+        }, actor);
+    }
 }

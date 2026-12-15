@@ -4,7 +4,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import {
-    CreateUserMsg, DeactivateUserMsg, UpdateRoleMsg, UpdateUserMsg,
+    CreateUserMsg, UpdateRoleMsg, UpdateUserMsg, SetUserActiveMsg,
     FindUserQueryDto, CreateUserDto,
     Paginated,
     UserStats, UserView,
@@ -190,31 +190,54 @@ export class UsersService {
         return view;
     }
 
-    async deactivate({ id, actor }: DeactivateUserMsg): Promise<UserView> {
+    async deactivate({ id, actor }: SetUserActiveMsg): Promise<UserView> {
         if (actor.roleCode !== Role.ADMIN)
             throw new ForbiddenException('ADMIN only');
         if (actor.sub === id)
             throw new ForbiddenException('Cannot deactivate yourself');
 
+        return this.setActive({ id, actor }, false);
+    }
+
+    async activate({ id, actor }: SetUserActiveMsg): Promise<UserView> {
+        if (actor.roleCode !== Role.ADMIN)
+            throw new ForbiddenException('ADMIN only');
+
+        return this.setActive({ id, actor }, true);
+    }
+
+    private async setActive(
+        { id, actor }: SetUserActiveMsg,
+        isActive: boolean,
+    ): Promise<UserView> {
         const user = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
                 SELECT id FROM users 
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            const existed = await tx.users.findUnique({
-                where: { id }, select: { is_active: true },
-            });
-            if (!existed) throw new NotFoundException('User not found');
-            
-            return tx.users.update({
+            const current = await tx.users.findUnique({
                 where: { id },
-                data: { is_active: !existed.is_active },
                 include: { roles: true },
             });
+            if (!current) throw new NotFoundException('User not found');
+            if (current.is_active === isActive) return { user: current, changed: false };
+
+            return {
+                user: await tx.users.update({
+                    where: { id },
+                    data: { is_active: isActive },
+                    include: { roles: true },
+                }),
+                changed: true,
+            };
         });
-        const view = toUserView(user);
-        this.events.deactivated(view, actor);
+
+        const view = toUserView(user.user);
+        if (user.changed) {
+            if (isActive) this.events.activated(view, actor);
+            else this.events.deactivated(view, actor);
+        }
         return view;
     }
 

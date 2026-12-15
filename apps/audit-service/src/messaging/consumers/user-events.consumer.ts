@@ -1,14 +1,12 @@
 import { Controller, Logger } from "@nestjs/common";
 import { EventPattern, Payload } from "@nestjs/microservices";
 import { 
-    USER_EVT,
-    DEPARTMENT_EVT,
-    EMPLOYEE_EVT,
-    EXPERTISE_EVT,
-    PASSWORD_RESET_EVT,
+    USER_EVT, DEPARTMENT_EVT, EMPLOYEE_EVT, EXPERTISE_EVT, PASSWORD_RESET_EVT,
     UserRoleChangedPayload,
     UserUpdatedPayload,
+    UserEventPayload,
     stripTimeFromAuditChanges,
+    AuditSeverity,
 } from '@app/shared';
 import type { AuditDetail, EventEnvelope } from '@app/shared';
 import { AuditsService } from "../../modules/audits.service";
@@ -44,6 +42,34 @@ export class UserEventsConsumer {
             entityLabel: event.data.username,
             summary: 'Cập nhật thông tin người dùng',
             changes: stripTimeFromAuditChanges(event.data.changes, ['dob']),
+        };
+        await this.auditsService.create(event, auditSource);
+    }
+
+    @EventPattern(USER_EVT.DEACTIVATED)
+    async onUserDeactivated(@Payload() event: EventEnvelope<UserEventPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'user',
+            action: 'deactivate',
+            severity: AuditSeverity.CRITICAL,
+            entityType: 'users',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Vô hiệu hóa người dùng',
+        };
+        await this.auditsService.create(event, auditSource);
+    }
+
+    @EventPattern(USER_EVT.ACTIVATED)
+    async onUserActivated(@Payload() event: EventEnvelope<UserEventPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'user',
+            action: 'activate',
+            severity: AuditSeverity.CRITICAL,
+            entityType: 'users',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Kích hoạt người dùng',
         };
         await this.auditsService.create(event, auditSource);
     }

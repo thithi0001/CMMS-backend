@@ -86,7 +86,11 @@ Content-Type: application/json
 
 ### Users: deactivate (ADMIN)
 # Run after creating the test user.
-DELETE {{baseUrl}}/users/12
+PATCH {{baseUrl}}/users/12/deactivate
+Authorization: Bearer {{accessToken}}
+
+### Users: activate (ADMIN)
+PATCH {{baseUrl}}/users/12/activate
 Authorization: Bearer {{accessToken}}
 
 ### Employees: list

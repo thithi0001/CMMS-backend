@@ -21,7 +21,8 @@ Dựng khung gateway và các route ban đầu của `user-service`. Hiện tạ
 | GET | `/users/:id` | đăng nhập | `cmd.user.find_by_id` |
 | PATCH | `/users/:id` | đăng nhập (service chỉ cho chính chủ cập nhật) | `cmd.user.update` |
 | PATCH | `/users/:id/role` | ADMIN | `cmd.user.update_role` |
-| DELETE | `/users/:id` | ADMIN (vô hiệu hóa, không xóa thật) | `cmd.user.deactivate` |
+| PATCH | `/users/:id/deactivate` | ADMIN | `cmd.user.deactivate` |
+| PATCH | `/users/:id/activate` | ADMIN | `cmd.user.activate` |
 
 Cơ chế chung:
 
@@ -390,10 +391,10 @@ export class AuthModule {}
 
 ```ts
 import {
-  Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
+  Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import {
-  CreateUserDto, CreateUserMsg, DeactivateUserMsg, FindUserByIdMsg, FindUserQueryDto,
+  ActivateUserMsg, CreateUserDto, CreateUserMsg, DeactivateUserMsg, FindUserByIdMsg, FindUserQueryDto,
   JwtPayload, Paginated, Role, UpdateRoleDto, UpdateRoleMsg, UpdateUserDto, UpdateUserMsg,
   USER_CMD, UserView,
 } from '@app/shared';
@@ -446,9 +447,15 @@ export class UsersController {
   }
 
   @Roles(Role.ADMIN)
-  @Delete(':id')
+  @Patch(':id/deactivate')
   deactivate(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: JwtPayload) {
     return this.bus.send<UserView, DeactivateUserMsg>(USER_CMD.DEACTIVATE, { id, actor });
+  }
+
+  @Roles(Role.ADMIN)
+  @Patch(':id/activate')
+  activate(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: JwtPayload) {
+    return this.bus.send<UserView, ActivateUserMsg>(USER_CMD.ACTIVATE, { id, actor });
   }
 }
 ```
