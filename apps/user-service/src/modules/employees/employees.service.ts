@@ -126,14 +126,8 @@ export class EmployeesService {
         const { page = 1, limit = 20 } = q;
         const where: Prisma.employeesWhereInput = {
             end_date: null,
-            ...(q.search && {
-                position: { contains: q.search, mode: 'insensitive' },
-            }),
-            ...(q.department && {
-                departments: {
-                    name: { contains: q.department, mode: 'insensitive' },
-                }
-            }),
+            ...(q.search && { position: { contains: q.search, mode: 'insensitive' }}),
+            ...(q.department && { departments: { name: { contains: q.department, mode: 'insensitive' }}}),
         };
 
         const [total, employees] = await this.prisma.$transaction([

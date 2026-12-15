@@ -91,8 +91,10 @@ export class ExpertisesService {
         const { page = 1, limit = 20 } = q;
         const where: Prisma.expertisesWhereInput = {
             ...(q.search && {
-                code: { contains: q.search, mode: 'insensitive'},
-                name: { contains: q.search, mode: 'insensitive'},
+                OR: [
+                    { code: { startsWith: q.search, mode: 'insensitive'}},
+                    { name: { contains: q.search, mode: 'insensitive'}},
+                ],
             }),
         };
 

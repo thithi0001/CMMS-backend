@@ -53,8 +53,8 @@ export class DepartmentsService {
         const where: Prisma.departmentsWhereInput = {
             ...(q.search && {
                 OR: [
+                    { code: { startsWith: q.search, mode: 'insensitive' } },
                     { name: { contains: q.search, mode: 'insensitive' } },
-                    { code: { contains: q.search, mode: 'insensitive' } },
                 ],
             }),
         };

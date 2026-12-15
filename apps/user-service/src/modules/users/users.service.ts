@@ -114,7 +114,7 @@ export class UsersService {
             ...(role && { role_id: role.id }),
             ...(q.search && {
                 OR: [
-                    { username: { contains: q.search, mode: 'insensitive' }},
+                    { username: { startsWith: q.search, mode: 'insensitive' }},
                     { fullname: { contains: q.search, mode: 'insensitive' }},
                     { email: { contains: q.search, mode: 'insensitive' }},
                 ],
