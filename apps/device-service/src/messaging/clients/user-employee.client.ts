@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
 import { BUS_CLIENT, sendRpcRequest, EMPLOYEE_CMD } from '@app/shared';
-import type { UserView, EmployeeView } from '@app/shared';
+import type { EmployeeView } from '@app/shared';
 
 @Injectable()
 export class UserEmployeesClient {
@@ -15,14 +15,8 @@ export class UserEmployeesClient {
         this.timeoutMs = Number(config.get('RPC_TIMEOUT_MS', 10000));
     }
 
-    async findById(id: number): Promise<{
-        user: UserView,
-        employee: EmployeeView,
-    }> {
-        return sendRpcRequest<{
-            user: UserView,
-            employee: EmployeeView,
-        }, number>(
+    async findById(id: number): Promise<EmployeeView> {
+        return sendRpcRequest<EmployeeView, number>(
             this.client,
             EMPLOYEE_CMD.FIND_BY_ID,
             id,

@@ -1,7 +1,7 @@
 import { Controller, Logger } from "@nestjs/common";
 import { EventPattern, Payload } from "@nestjs/microservices";
 import { 
-    USER_EVT, DEPARTMENT_EVT, EMPLOYEE_EVT, EXPERTISE_EVT, PASSWORD_RESET_EVT,
+    USER_EVT, 
     UserRoleChangedPayload,
     UserUpdatedPayload,
     UserEventPayload,
@@ -9,7 +9,7 @@ import {
     AuditSeverity,
 } from '@app/shared';
 import type { AuditDetail, EventEnvelope } from '@app/shared';
-import { AuditsService } from "../../modules/audits.service";
+import { AuditsService } from "../../../modules/audits.service";
 
 @Controller()
 export class UserEventsConsumer {
@@ -19,6 +19,19 @@ export class UserEventsConsumer {
         private readonly auditsService: AuditsService
     ) {}
 
+    @EventPattern(USER_EVT.CREATED)
+    async onUserCreated(@Payload() event: EventEnvelope<UserEventPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'user',
+            action: 'create',
+            entityType: 'users',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Thêm người dùng mới',
+        };
+        await this.auditsService.create(event, auditSource);
+    }
+
     @EventPattern(USER_EVT.ROLE_CHANGED)
     async onUserRoleChanged(@Payload() event: EventEnvelope<UserRoleChangedPayload>) {
         const auditSource: AuditDetail = {
@@ -27,7 +40,7 @@ export class UserEventsConsumer {
             entityType: 'users',
             entityId: event.data.userId,
             entityLabel: event.data.username,
-            summary: 'Đổi role người dùng',
+            summary: 'Đổi vai trò người dùng',
         };
         await this.auditsService.create(event, auditSource);
     }

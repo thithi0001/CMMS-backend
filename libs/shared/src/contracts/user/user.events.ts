@@ -42,9 +42,12 @@ export interface DepartmentEventPayload {
 }
 
 export interface EmployeeEventPayload {
-    employeeId: number;
     userId: number;
-    departmentId: number;
+    employeeId: number;
+    username: string;
+    fullName: string;
+    roleCode: Role;
+    department: string;
     position: string;
     startDate: string;
     endDate?: string;

@@ -32,8 +32,11 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
     created(e: EmployeeView, actor: JwtPayload) {
         this.publish<EmployeeEventPayload>(EMPLOYEE_EVT.CREATED, {
             employeeId: e.id,
-            userId: e.userId,
-            departmentId: e.department.id,
+            userId: e.user.id,
+            username: e.user.username,
+            fullName: e.user.fullName,
+            roleCode: e.user.roleCode,
+            department: e.department.name,
             position: e.position,
             startDate: e.startDate,
             endDate: e.endDate,
@@ -43,8 +46,11 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
     ended(e: EmployeeView, actor: JwtPayload) {
         this.publish<EmployeeEventPayload>(EMPLOYEE_EVT.ENDED, {
             employeeId: e.id,
-            userId: e.userId,
-            departmentId: e.department.id,
+            userId: e.user.id,
+            username: e.user.username,
+            fullName: e.user.fullName,
+            roleCode: e.user.roleCode,
+            department: e.department.name,
             position: e.position,
             startDate: e.startDate,
             endDate: e.endDate,

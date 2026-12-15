@@ -76,7 +76,7 @@ export class AssigneesService {
             if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
                 throw new ConflictException('Can only assign TECHNICIAN to a TODO and CANCELLED task');
             
-            const assigneeRoleCode = (await this.employees.findById(dto.assigneeId)).user.role.code;
+            const assigneeRoleCode = (await this.employees.findById(dto.assigneeId)).user.roleCode;
             if (assigneeRoleCode !== Role.TECHNICIAN)
                 throw new BadRequestException('Only technicians can be assigned to tasks');
 
