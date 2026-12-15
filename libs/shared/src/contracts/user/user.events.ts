@@ -1,4 +1,5 @@
 import { Role } from "@app/shared/types/role";
+import type { AuditChange } from "../audit/audit.events";
 
 export interface UserEventPayload {
     userId: number;
@@ -19,7 +20,7 @@ export interface UserLoginFailedPayload {
 export interface UserUpdatedPayload {
     userId: number;
     username: string;
-    changedFields: string[];
+    changes: AuditChange[];
 }
 
 export interface UserRoleChangedPayload {

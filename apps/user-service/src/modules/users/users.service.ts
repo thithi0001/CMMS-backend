@@ -9,6 +9,7 @@ import {
     Paginated,
     UserStats, UserView,
     Role,
+    buildAuditChanges,
     myParseDate,
 } from '@app/shared';
 import { UserEventsPublisher } from '../../messaging/publishers/user-events.publisher';
@@ -145,27 +146,26 @@ export class UsersService {
     }
 
     async update({ id, data, actor }: UpdateUserMsg): Promise<UserView> {
-        const user = await this.findById(id);
-        if (actor.sub !== user.id)
+        const current = await this.findUserById(id);
+        if (!current) throw new NotFoundException('User not found');
+        if (actor.sub !== current.id)
             throw new ForbiddenException("You can only update your data");
 
         const patch = {
             fullname: data.fullname,
             phone: data.phone,
-            dob: myParseDate(data.dob, 'dob'),
+            dob: myParseDate(data.dob, 'date of birth'),
         };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return user;
+        const changes = buildAuditChanges(current, patch);
+        if (!changes.length) return toUserView(current);
 
         const updated = await this.prisma.users.update({
-            where: { id: user.id },
+            where: { id: current.id },
             data: patch,
             include: { roles: true },
         });
         const view = toUserView(updated);
-        this.events.updated(view, changedFields, actor);
+        this.events.updated(view, changes, actor);
         return view;
     }
 
@@ -175,8 +175,7 @@ export class UsersService {
         if (actor.sub === id)
             throw new ForbiddenException('Cannot change your own role');
 
-        const current = await this.findUserById(id);
-        if (!current) throw new NotFoundException('User not found');
+        const current = await this.findById(id);
         const role = await this.resolveRole(roleCode);
 
         const user = await this.prisma.users.update({
@@ -186,8 +185,8 @@ export class UsersService {
         });
 
         const view = toUserView(user);
-        if (current.role_id !== role.id)
-            this.events.roleChanged(view, current.roles.code, role.code, actor);
+        if (current.role.id !== role.id)
+            this.events.roleChanged(view, current.role.code, role.code, actor);
         return view;
     }
 

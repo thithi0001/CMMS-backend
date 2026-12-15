@@ -7,6 +7,7 @@ import {
     EXPERTISE_EVT,
     PASSWORD_RESET_EVT,
     UserRoleChangedPayload,
+    UserUpdatedPayload,
 } from '@app/shared';
 import type { AuditDetail, EventEnvelope } from '@app/shared';
 import { AuditsService } from "../../modules/audits.service";
@@ -28,6 +29,20 @@ export class UserEventsConsumer {
             entityId: event.data.userId,
             entityLabel: event.data.username,
             summary: 'Đổi role người dùng',
+        };
+        await this.auditsService.create(event, auditSource);
+    }
+
+    @EventPattern(USER_EVT.UPDATED)
+    async onUserUpdated(@Payload() event: EventEnvelope<UserUpdatedPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'user',
+            action: 'update user',
+            entityType: 'users',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Cập nhật thông tin người dùng',
+            changes: event.data.changes,
         };
         await this.auditsService.create(event, auditSource);
     }

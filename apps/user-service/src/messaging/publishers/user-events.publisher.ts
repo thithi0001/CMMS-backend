@@ -6,6 +6,7 @@ import {
     UserLoggedInPayload, UserLoginFailedPayload, UserPasswordChangedPayload, UserRoleChangedPayload,
     UserUpdatedPayload, UserView, Role,
 } from '@app/shared';
+import type { AuditChange } from '@app/shared';
 
 @Injectable()
 export class UserEventsPublisher implements OnApplicationBootstrap {
@@ -49,11 +50,11 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
         this.publish(USER_EVT.LOGIN_FAILED, payload);
     }
 
-    updated(u: UserView, changedFields: string[], actor: JwtPayload) {
+    updated(u: UserView, changes: AuditChange[], actor: JwtPayload) {
         this.publish<UserUpdatedPayload>(USER_EVT.UPDATED, {
             userId: u.id, 
             username: u.username,
-            changedFields
+            changes,
         }, actor);
     }
 
