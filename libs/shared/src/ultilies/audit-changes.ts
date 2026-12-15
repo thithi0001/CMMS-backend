@@ -40,3 +40,22 @@ export function buildAuditChanges<T extends object>(
 
     return changes;
 }
+
+export function stripTimeFromAuditChanges(
+    changes: readonly AuditChange[],
+    fields: readonly string[],
+): AuditChange[] {
+    const fieldsToNormalize = new Set(fields);
+    const stripTime = (value: AuditChangeValue): AuditChangeValue =>
+        typeof value === 'string' ? value.replace(/T.*$/, '') : value;
+
+    return changes.map(change => {
+        if (!fieldsToNormalize.has(change.field)) return change;
+
+        return {
+            ...change,
+            old: stripTime(change.old),
+            new: stripTime(change.new),
+        };
+    });
+}

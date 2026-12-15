@@ -54,6 +54,7 @@ export class UpdateUserDto {
     @IsString() @IsOptional() fullname?: string;
     @IsString() @IsOptional() phone?: string;
     
+    @IsOptional() 
     @Matches(/^\d{4}-\d{2}-\d{2}$/, {
         message: 'dob phải có định dạng YYYY-MM-DD',
     })
@@ -61,7 +62,6 @@ export class UpdateUserDto {
         { strict: true },
         { message: 'dob không phải ngày hợp lệ' },
     )
-    @IsOptional() 
     dob?: string;
 }
 

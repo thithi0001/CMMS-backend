@@ -8,6 +8,7 @@ import {
     PASSWORD_RESET_EVT,
     UserRoleChangedPayload,
     UserUpdatedPayload,
+    stripTimeFromAuditChanges,
 } from '@app/shared';
 import type { AuditDetail, EventEnvelope } from '@app/shared';
 import { AuditsService } from "../../modules/audits.service";
@@ -24,7 +25,7 @@ export class UserEventsConsumer {
     async onUserRoleChanged(@Payload() event: EventEnvelope<UserRoleChangedPayload>) {
         const auditSource: AuditDetail = {
             module: 'user',
-            action: 'change user role',
+            action: 'change role',
             entityType: 'users',
             entityId: event.data.userId,
             entityLabel: event.data.username,
@@ -37,12 +38,12 @@ export class UserEventsConsumer {
     async onUserUpdated(@Payload() event: EventEnvelope<UserUpdatedPayload>) {
         const auditSource: AuditDetail = {
             module: 'user',
-            action: 'update user',
+            action: 'update',
             entityType: 'users',
             entityId: event.data.userId,
             entityLabel: event.data.username,
             summary: 'Cập nhật thông tin người dùng',
-            changes: event.data.changes,
+            changes: stripTimeFromAuditChanges(event.data.changes, ['dob']),
         };
         await this.auditsService.create(event, auditSource);
     }
