@@ -17,7 +17,7 @@ export class EmployeeEventsConsumer {
         private readonly auditsService: AuditsService
     ) {}
 
-    @EventPattern()
+    @EventPattern(EMPLOYEE_EVT.CREATED)
     async onEmployeeCreated(@Payload() event: EventEnvelope<EmployeeEventPayload>) {
         const auditSource: AuditDetail = {
             module: 'employee',
@@ -30,5 +30,16 @@ export class EmployeeEventsConsumer {
         await this.auditsService.create(event, auditSource);
     }
 
-    
+    @EventPattern(EMPLOYEE_EVT.ENDED)
+    async onEmployeeEnded(@Payload() event: EventEnvelope<EmployeeEventPayload>) {
+        const auditSource: AuditDetail = {
+            module: 'employee',
+            action: 'create',
+            entityType: 'employees',
+            entityId: event.data.userId,
+            entityLabel: event.data.username,
+            summary: 'Đóng hồ sơ làm việc nhân viên',
+        };
+        await this.auditsService.create(event, auditSource);
+    }
 }
