@@ -38,12 +38,12 @@
 
 | Mã test | Tiêu đề | API | Số lượng trường hợp | Hợp lệ/Không hợp lệ |
 |---|---|---|---:|---:|
-| ASGN-R-001 | Liệt kê yêu cầu cấp phát thiết bị | GET /api/devices/assign | 5 | 1/4 |
-| ASGN-R-002 | Lấy yêu cầu cấp phát thiết bị | GET /api/devices/assign/:id | 5 | 1/4 |
-| ASGN-C-001 | Tạo yêu cầu cấp phát thiết bị | POST /api/devices/assign | 6 | 1/5 |
-| ASGN-U-001 | Cập nhật yêu cầu cấp phát thiết bị | PATCH /api/devices/assign/:id | 6 | 1/5 |
-| ASGN-S-001 | Xác nhận yêu cầu cấp phát thiết bị | PATCH /api/devices/assign/:id/confirm | 6 | 1/5 |
-| ASGN-D-001 | Xóa yêu cầu cấp phát thiết bị | DELETE /api/devices/assign/:id | 6 | 1/5 |
+| ASGD-R-001 | Liệt kê yêu cầu cấp phát thiết bị | GET /api/devices/assign | 5 | 1/4 |
+| ASGD-R-002 | Lấy yêu cầu cấp phát thiết bị | GET /api/devices/assign/:id | 5 | 1/4 |
+| ASGD-C-001 | Tạo yêu cầu cấp phát thiết bị | POST /api/devices/assign | 6 | 1/5 |
+| ASGD-U-001 | Cập nhật yêu cầu cấp phát thiết bị | PATCH /api/devices/assign/:id | 6 | 1/5 |
+| ASGD-S-001 | Xác nhận yêu cầu cấp phát thiết bị | PATCH /api/devices/assign/:id/confirm | 6 | 1/5 |
+| ASGD-D-001 | Xóa yêu cầu cấp phát thiết bị | DELETE /api/devices/assign/:id | 6 | 1/5 |
 | CAT-R-001 | Liệt kê danh mục thiết bị | GET /api/categories | 5 | 1/4 |
 | CAT-R-002 | Lấy danh mục thiết bị | GET /api/categories/:id | 5 | 1/4 |
 | CAT-C-001 | Tạo danh mục thiết bị | POST /api/categories | 6 | 1/5 |
@@ -125,10 +125,10 @@
 | ACPT-U-001 | Cập nhật biên bản nghiệm thu | PATCH /api/acceptances/:id | 6 | 1/5 |
 | ACPT-S-001 | Xác nhận biên bản nghiệm thu | PATCH /api/acceptances/:id/confirm | 6 | 1/5 |
 | ACPT-D-001 | Xóa biên bản nghiệm thu | DELETE /api/acceptances/:id | 6 | 1/5 |
-| ASGM-R-001 | Liệt kê người được phân công | GET /api/assignees | 5 | 1/4 |
-| ASGM-R-002 | Lấy người được phân công | GET /api/assignees/:id | 5 | 1/4 |
-| ASGM-C-001 | Phân công nhân sự | POST /api/assignees | 6 | 1/5 |
-| ASGM-D-001 | Hủy phân công nhân sự | DELETE /api/assignees/:id | 6 | 1/5 |
+| ASGE-R-001 | Liệt kê người được phân công | GET /api/assignees | 5 | 1/4 |
+| ASGE-R-002 | Lấy người được phân công | GET /api/assignees/:id | 5 | 1/4 |
+| ASGE-C-001 | Phân công nhân sự | POST /api/assignees | 6 | 1/5 |
+| ASGE-D-001 | Hủy phân công nhân sự | DELETE /api/assignees/:id | 6 | 1/5 |
 | DMGR-R-001 | Liệt kê báo cáo hư hỏng | GET /api/damage-reports | 5 | 1/4 |
 | DMGR-R-002 | Lấy báo cáo hư hỏng | GET /api/damage-reports/:id | 5 | 1/4 |
 | DMGR-C-001 | Tạo báo cáo hư hỏng | POST /api/damage-reports | 6 | 1/5 |
@@ -214,10 +214,10 @@ Các mã rút gọn `RRR-M-xxx` dưới đây đại diện cho toàn bộ các 
 
 | Loại thao tác | Mã test | Tổng số lượng test | Kết quả mong đợi |
 |---|---|---:|---|
-| Đọc dữ liệu (GET) | `RRR-R-xxx` — AIA, AUTH, ASGN, CAT, DEMP, DEVC, DISP, HAND, RETR, DSRC, BATS, ITEM, RQIT, ISRC, USAG, ACPT, ASGM, DMGR, DSPR, TPRP, TASK, TICK, NOTI, DEPT, EMPL, EXPT, USER, AUDT, RPRT | 325 | `200 OK` hợp lệ; `400 Bad Request` query/ID sai; `401 Unauthorized` token thiếu/sai; `403 Forbidden` nếu role bị giới hạn; `404 Not Found` nếu tài nguyên không tồn tại; `500 Internal Server Error`, `504 Gateway Timeout` khi lỗi service/timeout. |
-| Tạo mới / POST nghiệp vụ (trừ auth) | `RRR-C-xxx` và `RRR-S-xxx` — AIA, ASGN, CAT, DEMP, DEVC, DISP, HAND, RETR, DSRC, BATS, ITEM, RQIT, USAG, ACPT, ASGM, DMGR, DSPR, TPRP, TASK, TICK, DEPT, EMPL, EXPT, USER | 270 | `201 Created` với POST tạo mới thông thường; một số thao tác đặc biệt trả `200 OK` hoặc `202 Accepted` theo controller. Lỗi có thể gồm `400`, `401`, `403`, `404`, `409 Conflict`, `500`, `504`. |
-| Cập nhật (PATCH) | `RRR-U-xxx` và `RRR-S-xxx` — AUTH, ASGN, CAT, DEMP, DEVC, HAND, RETR, DSRC, ITEM, RQIT, ISRC, USAG, ACPT, DMGR, DSPR, TPRP, TASK, TICK, NOTI, USER | 192 | `200 OK` hợp lệ; `400`, `401`, `403`, `404`, `409`, `500`, `504` tùy route và nghiệp vụ. |
-| Xóa / thu hồi (DELETE) | `RRR-D-xxx` và `RRR-S-xxx` — AIA, ASGN, CAT, DEVC, HAND, RETR, DSRC, ITEM, RQIT, ISRC, ACPT, ASGM, DMGR, DSPR, TPRP, TASK, TICK, EMPL, EXPT, USER | 120 | `200 OK` hợp lệ; `400`, `401`, `403`, `404`, `409`, `500`, `504` tùy route và nghiệp vụ. |
+| Đọc dữ liệu (GET) | `RRR-R-xxx` — AIA, AUTH, ASGD, CAT, DEMP, DEVC, DISP, HAND, RETR, DSRC, BATS, ITEM, RQIT, ISRC, USAG, ACPT, ASGE, DMGR, DSPR, TPRP, TASK, TICK, NOTI, DEPT, EMPL, EXPT, USER, AUDT, RPRT | 325 | `200 OK` hợp lệ; `400 Bad Request` query/ID sai; `401 Unauthorized` token thiếu/sai; `403 Forbidden` nếu role bị giới hạn; `404 Not Found` nếu tài nguyên không tồn tại; `500 Internal Server Error`, `504 Gateway Timeout` khi lỗi service/timeout. |
+| Tạo mới / POST nghiệp vụ (trừ auth) | `RRR-C-xxx` và `RRR-S-xxx` — AIA, ASGD, CAT, DEMP, DEVC, DISP, HAND, RETR, DSRC, BATS, ITEM, RQIT, USAG, ACPT, ASGE, DMGR, DSPR, TPRP, TASK, TICK, DEPT, EMPL, EXPT, USER | 270 | `201 Created` với POST tạo mới thông thường; một số thao tác đặc biệt trả `200 OK` hoặc `202 Accepted` theo controller. Lỗi có thể gồm `400`, `401`, `403`, `404`, `409 Conflict`, `500`, `504`. |
+| Cập nhật (PATCH) | `RRR-U-xxx` và `RRR-S-xxx` — AUTH, ASGD, CAT, DEMP, DEVC, HAND, RETR, DSRC, ITEM, RQIT, ISRC, USAG, ACPT, DMGR, DSPR, TPRP, TASK, TICK, NOTI, USER | 192 | `200 OK` hợp lệ; `400`, `401`, `403`, `404`, `409`, `500`, `504` tùy route và nghiệp vụ. |
+| Xóa / thu hồi (DELETE) | `RRR-D-xxx` và `RRR-S-xxx` — AIA, ASGD, CAT, DEVC, HAND, RETR, DSRC, ITEM, RQIT, ISRC, ACPT, ASGE, DMGR, DSPR, TPRP, TASK, TICK, EMPL, EXPT, USER | 120 | `200 OK` hợp lệ; `400`, `401`, `403`, `404`, `409`, `500`, `504` tùy route và nghiệp vụ. |
 | Đăng nhập | `AUTH-L-001` | 5 | `200 OK` hợp lệ; `400 Bad Request` dữ liệu sai contract; `401 Unauthorized` thông tin đăng nhập sai; `500`, `504` khi service lỗi/timeout. |
 | Làm mới token | `AUTH-T-001` | 5 | `200 OK` hợp lệ; `400 Bad Request` dữ liệu sai contract; `401 Unauthorized` refresh token thiếu/sai/hết hạn; `500`, `504` khi service lỗi/timeout. |
 | **Tổng cộng** | **164 API dự kiến** | **917** | **164 hợp lệ / 753 không hợp lệ** |
