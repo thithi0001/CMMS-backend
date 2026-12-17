@@ -457,6 +457,12 @@ export class TasksService {
             throw new ForbiddenException('Can only evaluate a DONE task');
         if (data.newStage !== TaskStage.PASS && data.newStage !== TaskStage.FAIL)
             throw new ForbiddenException('A task can only be evaluated as PASS or FAIL.');
+        
+        const acceptance = await this.prisma.acceptance_reports.findFirst({
+            where: { task_id: id }, select: { id: true },
+        });
+        // cảnh báo nếu task chưa được nghiệm thu "Task chưa được nghiệm thu"
+        if (!acceptance) throw new BadRequestException('This task has not yet been reviewed');
 
         if (task.deviceId && task.deviceState) {
             const dns = data.deviceNewState || task.deviceState;
@@ -467,6 +473,7 @@ export class TasksService {
             }
             await this.devices.changeDeviceState(msg);
         }
+
 
         return this.changeStage(task.stage, { id, data, actor });
     }
