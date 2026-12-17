@@ -8,7 +8,6 @@ import type {
     EndEmployeeMsg,
     FindEmployeeMsg,
     JwtPayload, Paginated,
-    UserView,
 } from '@app/shared'
 import { 
     EMPLOYEE_CMD, Role, 
@@ -30,10 +29,7 @@ export class EmployeesController {
     findAll(
         @Query() query: FindEmployeeQueryDto
     ) {
-        return this.bus.send<Paginated<{
-            user: UserView,
-            employee: EmployeeView,
-        }>, FindEmployeeQueryDto>(
+        return this.bus.send<Paginated<EmployeeView>, FindEmployeeQueryDto>(
             EMPLOYEE_CMD.FIND_ALL, query
         );
     }
@@ -42,10 +38,7 @@ export class EmployeesController {
     findCurrentPosition(
         @Param('userId', ParseIntPipe) userId: number
     ) {
-        return this.bus.send<{
-            user: UserView,
-            employee: EmployeeView,
-        }, number>(
+        return this.bus.send<EmployeeView, number>(
             EMPLOYEE_CMD.FIND_BY_USER_ID, userId
         );
     }
@@ -66,10 +59,7 @@ export class EmployeesController {
     findOne(
         @Param('id', ParseIntPipe) id: number
     ) {
-        return this.bus.send<{
-            user: UserView,
-            employee: EmployeeView,
-        }, number>(
+        return this.bus.send<EmployeeView, number>(
             EMPLOYEE_CMD.FIND_BY_ID, id
         );
     }
@@ -80,12 +70,9 @@ export class EmployeesController {
         @Body() dto: CreateEmployeeDto,
         @CurrentUser() actor: JwtPayload
     ) {
-        return this.bus.send<{
-            user: UserView,
-            employee: EmployeeView,
-        }, CreateEmployeeMsg>(
+        return this.bus.send<EmployeeView, CreateEmployeeMsg>(
             EMPLOYEE_CMD.CREATE, {
-                dto, actorId: actor.sub
+                dto, actor
             }
         );
     }
@@ -97,10 +84,7 @@ export class EmployeesController {
         @Body() dto: EndEmployeeDto,
         @CurrentUser() actor: JwtPayload
     ) {
-        return this.bus.send<{
-            user: UserView,
-            employee: EmployeeView,
-        }, EndEmployeeMsg>(
+        return this.bus.send<EmployeeView, EndEmployeeMsg>(
             EMPLOYEE_CMD.END, {
                 id, data: dto, actor
             }

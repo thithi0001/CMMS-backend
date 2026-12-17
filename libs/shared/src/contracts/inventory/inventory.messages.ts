@@ -1,5 +1,5 @@
 import { JwtPayload } from "@app/shared/types/jwt-payload";
-import { CreateBatchDto, CreateInventorySourceDto, CreateItemDto, CreateRequireItemDto, CreateUsageItemListDto, FindBatchQueryDto, FindInventorySourceQueryDto, FindRequireItemQueryDto, FindUsageItemListQueryDto, UpdateInventorySourceDto, UpdateItemDto, UpdateRequireItemDto, UpdateUsageItemListDto, UsageItemRequestDto } from "./inventory.dto";
+import { ConfirmRequireItemDto, CreateBatchDto, CreateInventorySourceDto, CreateItemDto, CreateRequireItemDto, CreateUsageItemListDto, FindBatchQueryDto, FindInventorySourceQueryDto, FindRequireItemQueryDto, FindUsageItemListQueryDto, UpdateInventorySourceDto, UpdateItemDto, UpdateRequireItemDto, UpdateUsageItemListDto, UsageItemRequestDto } from "./inventory.dto";
 import { RequestUploadDto } from "../storage";
 
 // === SOURCES ===
@@ -22,6 +22,7 @@ export interface FindBatchMsg { q: FindBatchQueryDto, actor: JwtPayload }
 export interface CreateRequireItemMsg { dto: CreateRequireItemDto, actor: JwtPayload }
 export interface UpdateRequireItemMsg { id: number, data: UpdateRequireItemDto, actor: JwtPayload }
 export interface RequireItemActionMsg { id: number, actor: JwtPayload }
+export interface ConfirmRequireItemMsg { id: number, data: ConfirmRequireItemDto, actor: JwtPayload }
 export interface DeleteRequireItemMsg extends RequireItemActionMsg {}
 
 // === USAGE ITEMS ===

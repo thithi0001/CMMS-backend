@@ -5,7 +5,7 @@ import {
     FindUserQueryDto,
 } from '@app/shared';
 import type {
-    CreateUserMsg, DeactivateUserMsg, 
+    CreateUserMsg, SetUserActiveMsg,
     UpdateRoleMsg, UpdateUserMsg,
     FindUserByIdMsg,
 } from '@app/shared';
@@ -41,8 +41,13 @@ export class UsersController {
     }
 
     @MessagePattern(USER_CMD.DEACTIVATE)
-    deactivate(@Payload() msg: DeactivateUserMsg) {
+    deactivate(@Payload() msg: SetUserActiveMsg) {
         return this.users.deactivate(msg);
+    }
+
+    @MessagePattern(USER_CMD.ACTIVATE)
+    activate(@Payload() msg: SetUserActiveMsg) {
+        return this.users.activate(msg);
     }
 
     @MessagePattern(USER_CMD.STATS)

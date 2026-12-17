@@ -96,6 +96,11 @@ export class DevicesService implements OnModuleDestroy {
 
     // === RPC ===
     async create({ dto, actor }: CreateDeviceMsg): Promise<DeviceView> {
+        const existed = await this.prisma.devices.findUnique({ 
+            where: { code: dto.code }, select: { id: true },
+        });
+        if (existed) throw new ConflictException('Device code already exists');
+
         const device = await this.prisma.$transaction(async tx => {
             const category = await this.categoriesService.findById(dto.categoryId);
 
@@ -153,7 +158,7 @@ export class DevicesService implements OnModuleDestroy {
         });
 
         const view = await this.toDeviceView(device);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -298,7 +303,7 @@ export class DevicesService implements OnModuleDestroy {
 
         const view = await this.toDeviceView(result.device);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -336,7 +341,7 @@ export class DevicesService implements OnModuleDestroy {
         });
         
         const view = await this.toDeviceView(result.updated);
-        this.events.stateChanged(view, result.oldState, actor.sub);
+        this.events.stateChanged(view, result.oldState, actor);
         return view;
     }
 

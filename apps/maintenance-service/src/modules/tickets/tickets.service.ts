@@ -7,7 +7,7 @@ import {
     FindTicketMsg,
     CreateTicketMsg,
     UpdateTicketMsg,
-    TicketActionMsg,
+    TicketActionMsg, ConfirmTicketMsg,
     TaskStage,
     FindDeviceHistoryMsg,
     ChangeDeviceStateMsg,
@@ -113,7 +113,7 @@ export class TicketsService {
                 data: { newState: DeviceState.BROKEN },
                 actor,
             }
-            await this.devices.deviceBroken(msg);
+            await this.devices.changeDeviceState(msg);
             
             return tx.tickets.create({
                 data: {
@@ -126,7 +126,7 @@ export class TicketsService {
             });
         });
         const view = toTicketView(ticket);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -166,11 +166,11 @@ export class TicketsService {
         
         const view = toTicketView(result.ticket);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
-    async confirm({ id, actor }: TicketActionMsg): Promise<TicketView> {
+    async confirm({ id, data, actor }: ConfirmTicketMsg): Promise<TicketView> {
         // chỉ cho admin với manager confirm 
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -180,8 +180,11 @@ export class TicketsService {
             `;
             const ticket = await tx.tickets.findUnique({ where: { id }});
             if (!ticket) throw new NotFoundException('Ticket not found');
+            if (!ticket.updated_at 
+                || new Date(data.updatedAt).getTime() !== ticket.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (ticket.is_confirmed)
-                throw new ForbiddenException('Forbid to update this ticket');
+                throw new ForbiddenException('Ticket has been confirmed');
     
             return tx.tickets.update({
                 where: { id }, 
@@ -193,7 +196,7 @@ export class TicketsService {
         });
         
         const view = toTicketView(result);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -219,7 +222,7 @@ export class TicketsService {
             where: { id }, data: { is_resolved: true },
         });
         const view = toTicketView(updated);
-        this.events.resolved(view, actor.sub);
+        this.events.resolved(view, actor);
         return view;
     }
 
@@ -242,7 +245,7 @@ export class TicketsService {
         });
         
         const view = toTicketView(result.ticket);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 

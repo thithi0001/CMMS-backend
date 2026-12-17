@@ -6,6 +6,7 @@ import type {
     CreateDisposeProposalMsg,
     DeleteDisposeProposalMsg,
     FindDisposeProposalMsg,
+    ConfirmDisposeProposalMsg,
     JwtPayload, Paginated,
     DisposeProposalView,
     UpdateDisposeProposalMsg,
@@ -14,6 +15,7 @@ import {
     Role, DISPOSE_PROPOSAL_CMD,
     CreateDisposeProposalDto,
     UpdateDisposeProposalDto,
+    ConfirmDisposeProposalDto,
     FindDisposeProposalQueryDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
@@ -67,10 +69,10 @@ export class DisposeProposalsController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateDisposeProposalDto,
+        @Body() dto: ConfirmDisposeProposalDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<DisposeProposalView, UpdateDisposeProposalMsg>(
+        return this.bus.send<DisposeProposalView, ConfirmDisposeProposalMsg>(
             DISPOSE_PROPOSAL_CMD.CONFIRM, {
                 id, data: dto, actor
             }

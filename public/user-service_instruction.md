@@ -170,6 +170,7 @@ export interface FindUserByIdMsg { id: number }
 export interface UpdateUserMsg { id: number; data: UpdateUserDto; actor: JwtPayload }
 export interface UpdateRoleMsg { id: number; roleCode: Role; actor: JwtPayload }
 export interface DeactivateUserMsg { id: number; actor: JwtPayload }
+export interface ActivateUserMsg { id: number; actor: JwtPayload }
 export interface ChangePasswordMsg { actorId: number; dto: ChangePasswordDto }
 ```
 
@@ -482,6 +483,11 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
       userId: u.id, username: u.username, roleId: u.role.id,
     }, actorId);
   }
+  activated(u: UserView, actorId: number) {
+    this.publish<UserEventPayload>(USER_EVT.ACTIVATED, {
+      userId: u.id, username: u.username, roleId: u.role.id,
+    }, actorId);
+  }
 
   private publish<T>(type: string, data: T, actorId?: number) {
     const event = buildEvent({ type, source: SERVICES.USER, data, actorId });
@@ -532,7 +538,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import {
-  CreateUserMsg, DeactivateUserMsg, FindUserQueryDto, Paginated, CreateUserDto, Role,
+  ActivateUserMsg, CreateUserMsg, DeactivateUserMsg, FindUserQueryDto, Paginated, CreateUserDto, Role,
   UpdateRoleMsg, UpdateUserMsg, UserStats, UserView, myParseDate,
 } from '@app/shared';
 import { UserEventsPublisher } from '../../messaging/publishers/user-events.publisher';
@@ -683,6 +689,20 @@ export class UsersService {
     return view;
   }
 
+  async activate({ id, actor }: ActivateUserMsg): Promise<UserView> {
+    if (actor.roleCode !== Role.ADMIN) throw new ForbiddenException('ADMIN only');
+    await this.findById(id);
+
+    const user = await this.prisma.users.update({
+      where: { id },
+      data: { is_active: true },
+      include: { roles: true },
+    });
+    const view = toUserView(user);
+    this.events.activated(view, actor.sub);
+    return view;
+  }
+
   async stats(): Promise<UserStats> {
     const [total, active, groups] = await Promise.all([
       this.prisma.users.count(),
@@ -710,7 +730,7 @@ export class UsersService {
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
-  CreateUserMsg, DeactivateUserMsg, FindUserByIdMsg, FindUserQueryDto,
+  ActivateUserMsg, CreateUserMsg, DeactivateUserMsg, FindUserByIdMsg, FindUserQueryDto,
   UpdateRoleMsg, UpdateUserMsg, USER_CMD,
 } from '@app/shared';
 import { UsersService } from './users.service';
@@ -747,6 +767,11 @@ export class UsersController {
   @MessagePattern(USER_CMD.DEACTIVATE)
   deactivate(@Payload() msg: DeactivateUserMsg) {
     return this.users.deactivate(msg);
+  }
+
+  @MessagePattern(USER_CMD.ACTIVATE)
+  activate(@Payload() msg: ActivateUserMsg) {
+    return this.users.activate(msg);
   }
 
   @MessagePattern(USER_CMD.STATS)

@@ -4,7 +4,7 @@ import {
     ForbiddenException, Injectable, NotFoundException, UnauthorizedException
 } from '@nestjs/common';
 import {
-    AssignDeviceView, CreateAssignDeviceMsg, DeleteAssignDeviceMsg,
+    AssignDeviceView, ConfirmAssignDeviceMsg, CreateAssignDeviceMsg, DeleteAssignDeviceMsg,
     FindAssignDeviceMsg,
     Paginated, RequestStatus, Role, UpdateAssignDeviceMsg,
 } from '@app/shared';
@@ -27,12 +27,16 @@ export class AssignDevicesService {
     } satisfies Prisma.assign_devicesInclude;
 
     async create({ dto, actor }: CreateAssignDeviceMsg): Promise<AssignDeviceView> {
-        const category = await this.categoriesService.findById(dto.categoryId);
+        if (dto.categoryId) {
+            await this.categoriesService.findById(dto.categoryId);
+        }
 
         const assign = await this.prisma.assign_devices.create({
             data: {
                 creator_id: actor.sub,
-                category_id: category.id,
+                ...(dto.categoryId && {
+                    categories: { connect: { id: dto.categoryId }},
+                }),
                 reason: dto.reason,
                 require: dto.require,
             },
@@ -40,7 +44,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(assign);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -107,7 +111,7 @@ export class AssignDevicesService {
             if (actor.employeeId !== assign.creator_id)
                 throw new UnauthorizedException('Unauthorized to perform this action');
             
-            const category = data.categoryId? 
+            const category = data.categoryId ? 
                 await this.categoriesService.findById(data.categoryId) 
                 : undefined;
             
@@ -135,13 +139,13 @@ export class AssignDevicesService {
 
         const view = toAssignDeviceView(result.assign);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateAssignDeviceMsg): Promise<AssignDeviceView> {
-        if (!data.status) 
-            throw new BadRequestException('Missing assign device request status');
+    async confirm({ id, data, actor }: ConfirmAssignDeviceMsg): Promise<AssignDeviceView> {
+        if (data.status === RequestStatus.PENDING)
+            throw new BadRequestException('Cannot pending an assign request status');
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -154,10 +158,11 @@ export class AssignDevicesService {
                 include: this.assignDeviceInclude,
             });
             if (!assign) throw new NotFoundException('Assign device request not found');
+            if (!assign.updated_at 
+                || new Date(data.updatedAt).getTime() !== assign.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (assign.status !== RequestStatus.PENDING)
                 throw new ForbiddenException('This assign device request has been confirmed');
-            if (data.status === RequestStatus.PENDING)
-                throw new ConflictException('Cannot pending an assign request status');
 
             return await tx.assign_devices.update({
                 where: { id },
@@ -171,7 +176,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
 
@@ -197,7 +202,7 @@ export class AssignDevicesService {
         });
 
         const view = toAssignDeviceView(result.assign);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

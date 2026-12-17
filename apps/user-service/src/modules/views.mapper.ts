@@ -3,7 +3,7 @@ import type {
     EmployeeView,
     ExpertiseView, AssignExpertiseView,
 } from '@app/shared';
-import type { users, roles, departments, employees, expertises, technician_expertise } from '../prisma/generated/client';
+import type { Prisma, users, roles, departments, employees, expertises, technician_expertise } from '../prisma/generated/client';
 import type { Role } from '@app/shared/types/role';
 
 export function toUserView(
@@ -35,12 +35,21 @@ export function toDepartmentView(department: departments): DepartmentView {
     };
 }
 
-export function toEmployeeView(
-    employee: employees & { departments: departments }
-): EmployeeView {
+type EmployeeWithRelations = Prisma.employeesGetPayload<{
+    include: {
+        departments: true,
+        users: { select: { username: true, fullname: true, roles: { select: { code: true }}}},
+    },
+}>;
+export function toEmployeeView(employee: EmployeeWithRelations): EmployeeView {
     return {
         id: employee.id,
-        userId: employee.user_id,
+        user: {
+            id: employee.user_id,
+            username: employee.users.username,
+            fullName: employee.users.fullname || "Missing",
+            roleCode: employee.users.roles.code as Role,
+        },
         department: toDepartmentView(employee.departments),
         position: employee.position || "Missing",
         startDate: employee.start_date.toDateString(),

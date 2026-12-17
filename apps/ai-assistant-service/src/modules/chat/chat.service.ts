@@ -104,7 +104,7 @@ export class ChatService {
             questionLength: params.question.length,
             chunkCount: hits.length,
             hadContext: Boolean(context.device || context.ticket),
-        });
+        }, params.actor);
         return {
             conversationId,
             answer,

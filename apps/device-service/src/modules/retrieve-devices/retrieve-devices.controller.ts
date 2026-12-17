@@ -5,7 +5,7 @@ import type {
     CreateRetrieveDeviceMsg,
     FindRetrieveDeviceMsg,
     UpdateRetrieveDeviceMsg,
-    RetrieveDeviceActionMsg,
+    ConfirmRetrieveDeviceMsg,
     DeleteRetrieveDeviceMsg,
 } from '@app/shared';
 import { RetrieveDevicesService } from "./retrieve-devices.service";
@@ -25,7 +25,7 @@ export class RetrieveDevicesController {
     }
 
     @MessagePattern(RETRIEVE_DEVICE_CMD.CONFIRM)
-    confirm(@Payload() msg: RetrieveDeviceActionMsg) {
+    confirm(@Payload() msg: ConfirmRetrieveDeviceMsg) {
         return this.retrieveDevices.confirm(msg);
     }
 

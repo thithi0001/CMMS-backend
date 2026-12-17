@@ -21,7 +21,10 @@ import {
     FindRetrieveDeviceQueryDto,
     FindDeviceEmployeeQueryDto,
     ChangeDeviceStateDto,
-    GetDeviceStateHistoryDto, 
+    GetDeviceStateHistoryDto,
+    ConfirmAssignDeviceDto, 
+    ConfirmHandoverDeviceDto,
+    ConfirmRetrieveDeviceDto,
 } from './device.dto';
 import { DeviceState } from "./device.enums";
 import { RequestUploadDto } from "../storage";
@@ -49,6 +52,7 @@ export interface RemoveDeviceImageMsg { id: number; imageId: number; actor: JwtP
 // ASSIGN
 export interface CreateAssignDeviceMsg { dto: CreateAssignDeviceDto, actor: JwtPayload }
 export interface UpdateAssignDeviceMsg { id: number, data: UpdateAssignDeviceDto, actor: JwtPayload }
+export interface ConfirmAssignDeviceMsg { id: number, data: ConfirmAssignDeviceDto, actor: JwtPayload }
 export interface DeleteAssignDeviceMsg { id: number, actor: JwtPayload }
 export interface FindAssignDeviceMsg { q: FindAssignDeviceQueryDto, actor: JwtPayload }
 
@@ -56,12 +60,14 @@ export interface FindAssignDeviceMsg { q: FindAssignDeviceQueryDto, actor: JwtPa
 export interface CreateRetrieveDeviceMsg { dto: CreateRetrieveDeviceDto, actor: JwtPayload }
 export interface UpdateRetrieveDeviceMsg { id: number, data: UpdateRetrieveDeviceDto, actor: JwtPayload }
 export interface RetrieveDeviceActionMsg { id: number, actor: JwtPayload }
+export interface ConfirmRetrieveDeviceMsg { id: number, data: ConfirmRetrieveDeviceDto, actor: JwtPayload }
 export interface DeleteRetrieveDeviceMsg extends RetrieveDeviceActionMsg {}
 export interface FindRetrieveDeviceMsg { q: FindRetrieveDeviceQueryDto, actor: JwtPayload }
 
 // HANDOVER
 export interface CreateHandoverDeviceMsg { dto: CreateHandoverDeviceDto, actor: JwtPayload }
 export interface UpdateHandoverDeviceMsg { id: number, data: UpdateHandoverDeviceDto, actor: JwtPayload }
+export interface ConfirmHandoverDeviceMsg { id: number, data: ConfirmHandoverDeviceDto, actor: JwtPayload }
 export interface DeleteHandoverDeviceMsg { id: number, actor: JwtPayload }
 export interface FindHandoverDeviceMsg { q: FindHandoverDeviceQueryDto, actor: JwtPayload }
 

@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class DeviceEmployeeEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({
-            type, source: SERVICES.DEVICE, data, actorId
+            type, source: SERVICES.DEVICE, data, actor
         });
 
         this.bus.emit(type, event).subscribe({
@@ -29,17 +30,17 @@ export class DeviceEmployeeEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(employeeDevice: DeviceEmployeeView, actorId: number) {
+    created(employeeDevice: DeviceEmployeeView, actor: JwtPayload) {
         this.publish<DeviceEmployeePayload>(DEVICE_EMPLOYEE_EVT.CREATED, {
             id: employeeDevice.id,
             deviceId: employeeDevice.device.id,
             deviceCode: employeeDevice.device.code,
             employeeId: employeeDevice.employeeId,
             approverId: employeeDevice.approverId
-        }, actorId);
+        }, actor);
     }
 
-    returned(employeeDevice: DeviceEmployeeView, newState: DeviceState, actorId: number) {
+    returned(employeeDevice: DeviceEmployeeView, newState: DeviceState, actor: JwtPayload) {
         this.publish<DeviceEmployeePayload>(DEVICE_EMPLOYEE_EVT.RETURNED, {
             id: employeeDevice.id,
             deviceId: employeeDevice.device.id,
@@ -47,6 +48,6 @@ export class DeviceEmployeeEventsPublisher implements OnApplicationBootstrap {
             employeeId: employeeDevice.employeeId,
             approverId: employeeDevice.approverId,
             newState
-        }, actorId);
+        }, actor);
     }
 }

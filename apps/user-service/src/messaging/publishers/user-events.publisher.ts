@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -5,6 +6,7 @@ import {
     UserLoggedInPayload, UserLoginFailedPayload, UserPasswordChangedPayload, UserRoleChangedPayload,
     UserUpdatedPayload, UserView, Role,
 } from '@app/shared';
+import type { AuditChange } from '@app/shared';
 
 @Injectable()
 export class UserEventsPublisher implements OnApplicationBootstrap {
@@ -19,9 +21,9 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.USER, data, actorId 
+            type, source: SERVICES.USER, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,53 +31,61 @@ export class UserEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(u: UserView, actorId: number) {
+    created(u: UserView, actor: JwtPayload) {
         this.publish<UserEventPayload>(USER_EVT.CREATED, {
             userId: u.id,
             username: u.username,
             roleId: u.role.id
-        }, actorId);
+        }, actor);
     }
 
-    loggedIn(u: UserView) {
+    loggedIn(u: UserView, actor: JwtPayload) {
         this.publish<UserLoggedInPayload>(USER_EVT.LOGGED_IN, {
             userId: u.id,
             username: u.username
-        }, u.id);
+        }, actor);
     }
 
     loginFailed(payload: UserLoginFailedPayload) {
         this.publish(USER_EVT.LOGIN_FAILED, payload);
     }
 
-    updated(u: UserView, changedFields: string[], actorId: number) {
+    updated(u: UserView, changes: AuditChange[], actor: JwtPayload) {
         this.publish<UserUpdatedPayload>(USER_EVT.UPDATED, {
             userId: u.id, 
             username: u.username,
-            changedFields
-        }, actorId);
+            changes,
+        }, actor);
     }
 
-    roleChanged(u: UserView, oldRole: string, newRole: string, actorId: number) {
+    roleChanged(u: UserView, oldRole: string, newRole: string, actor: JwtPayload) {
         this.publish<UserRoleChangedPayload>(USER_EVT.ROLE_CHANGED, {
             userId: u.id,
             username: u.username, 
             oldRole, newRole
-        }, actorId);
+        }, actor);
     }
 
-    passwordChanged(actorId: number, username: string) {
+    passwordChanged(actor: JwtPayload) {
         this.publish<UserPasswordChangedPayload>(USER_EVT.PASSWORD_CHANGED, {
-            userId: actorId,
-            username: username
-        }, actorId);
+            userId: actor.sub,
+            username: actor.username
+        }, actor);
     }
 
-    deactivated(u: UserView, actorId: number) {
+    deactivated(u: UserView, actor: JwtPayload) {
         this.publish<UserEventPayload>(USER_EVT.DEACTIVATED, {
             userId: u.id,
             username: u.username,
             roleId: u.role.id,
-        }, actorId);
+        }, actor);
+    }
+
+    activated(u: UserView, actor: JwtPayload) {
+        this.publish<UserEventPayload>(USER_EVT.ACTIVATED, {
+            userId: u.id,
+            username: u.username,
+            roleId: u.role.id,
+        }, actor);
     }
 }

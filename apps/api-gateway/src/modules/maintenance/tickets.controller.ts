@@ -4,13 +4,13 @@ import {
 } from '@nestjs/common';
 import type {
     CreateTicketMsg, UpdateTicketMsg, DeleteTicketMsg,
-    FindTicketMsg, TicketActionMsg,
+    FindTicketMsg, TicketActionMsg, ConfirmTicketMsg,
     TicketView,
     JwtPayload, Paginated,
 } from '@app/shared';
 import {
     Role, TICKET_CMD,
-    CreateTicketDto, UpdateTicketDto, FindTicketQueryDto,
+    CreateTicketDto, UpdateTicketDto, ConfirmTicketDto, FindTicketQueryDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -63,11 +63,12 @@ export class TicketsController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ConfirmTicketDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<TicketView, TicketActionMsg>(
+        return this.bus.send<TicketView, ConfirmTicketMsg>(
             TICKET_CMD.CONFIRM, {
-                id, actor
+                id, data: dto, actor
             }
         );
     }

@@ -83,10 +83,11 @@ model outbox_events {
 }
 
 model task_device {
-  id         Int       @id
-  device_id  Int
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  tasks      tasks     @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id           Int           @id
+  device_id    Int
+  created_at   DateTime?     @default(now()) @db.Timestamptz(6)
+  device_state device_state?
+  tasks        tasks         @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model task_proposals {
@@ -124,6 +125,7 @@ model tasks {
   actual_end_at      DateTime?            @db.Timestamptz(6)
   created_at         DateTime?            @default(now()) @db.Timestamptz(6)
   updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  parent_id          Int?                 @unique(map: "uq_tasks_parent_id")
   acceptance_reports acceptance_reports[]
   assignees          assignees[]
   damage_reports     damage_reports[]
@@ -131,6 +133,8 @@ model tasks {
   task_device        task_device?
   task_proposals     task_proposals[]
   task_ticket        task_ticket?
+  tasks              tasks?               @relation("tasksTotasks", fields: [parent_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_parent")
+  other_tasks        tasks?               @relation("tasksTotasks")
 
   @@index([tag, stage], map: "idx_tasks_tag_stage")
 }
@@ -190,4 +194,15 @@ enum task_tag {
   repair
   handover_device
   other
+}
+
+enum device_state {
+  available
+  in_use
+  broken
+  under_maintenance
+  awaiting_parts
+  testing
+  awaiting_disposed
+  disposed
 }

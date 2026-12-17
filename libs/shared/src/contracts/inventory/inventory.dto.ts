@@ -6,8 +6,7 @@ import {
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
     Matches, Max, MaxLength, Min, MinLength, ValidateNested
 } from 'class-validator';
-import { Role } from '@app/shared/types/role';
-import { FindQueryDto } from '@app/shared/types/find-query';
+import { ConfirmDto, FindQueryDto } from '@app/shared/types/dto';
 import { InventorySourceType } from './inventory.enums';
 
 // extend source
@@ -84,11 +83,12 @@ export class CreateRequireItemDto {
 }
 
 export class UpdateRequireItemDto {
-    @IsOptional() @Type(() => Number) @IsInt() @Min(1) itemId?: number | null;
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) quantity?: number;
     @IsOptional() @IsString() reason?: string;
     @IsOptional() @IsString() requires?: string;
-    @IsOptional() @Type(() => Number) @IsInt() @Min(1) quantity?: number;
 }
+
+export class ConfirmRequireItemDto extends ConfirmDto {}
 
 export class FindRequireItemQueryDto extends FindQueryDto {
     @IsOptional() @Type(() => Number) @IsInt() @Min(1) itemId?: number;

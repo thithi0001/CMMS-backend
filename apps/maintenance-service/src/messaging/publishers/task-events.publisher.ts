@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -21,9 +22,9 @@ export class TaskEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.MAINTENANCE, data, actorId 
+            type, source: SERVICES.MAINTENANCE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -31,57 +32,57 @@ export class TaskEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(t: TaskView, actorId: number) {
+    created(t: TaskView, actor: JwtPayload) {
         this.publish<TaskEventPayload>(TASK_EVT.CREATED, {
             taskId: t.id,
             creatorId: t.creatorId,
             stage: t.stage
-        }, actorId);
+        }, actor);
     }
 
-    updated(t: TaskView, changedFields: string[], actorId: number) {
+    updated(t: TaskView, changedFields: string[], actor: JwtPayload) {
         this.publish<TaskEventPayload>(TASK_EVT.UPDATED, {
             taskId: t.id,
             creatorId: t.creatorId,
             stage: t.stage,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    deleted(t: TaskView, actorId: number) {
+    deleted(t: TaskView, actor: JwtPayload) {
         this.publish<TaskEventPayload>(TASK_EVT.DELETED, {
             taskId: t.id,
             creatorId: t.creatorId,
             stage: t.stage
-        }, actorId);
+        }, actor);
     }
 
-    stageChanged(t: TaskView, oldStage: TaskStage, actorId: number) {
+    stageChanged(t: TaskView, oldStage: TaskStage, actor: JwtPayload) {
         this.publish<TaskStageChangePayload>(TASK_EVT.STAGE_CHANGED, {
             taskId: t.id,
             creatorId: t.creatorId,
             oldStage,
             newStage: t.stage
-        }, actorId);
+        }, actor);
     }
 
-    ticketAttached(t: TaskView, ticketId: number, actorId: number) {
+    ticketAttached(t: TaskView, ticketId: number, actor: JwtPayload) {
         this.publish<TaskAttachmentPayload>(TASK_EVT.TICKET_ATTACHED, {
             taskId: t.id,
             creatorId: t.creatorId,
             ticketId: ticketId,
             deviceId: t.deviceId,
             type: 'ticket'
-        }, actorId);
+        }, actor);
     }
     
-    deviceAttached(t: TaskView, deviceId: number, actorId: number) {
+    deviceAttached(t: TaskView, deviceId: number, actor: JwtPayload) {
         this.publish<TaskAttachmentPayload>(TASK_EVT.DEVICE_ATTACHED, {
             taskId: t.id, 
             creatorId: t.creatorId,
             deviceId: deviceId,
             type: 'device'
-        }, actorId);
+        }, actor);
     }
     
 }

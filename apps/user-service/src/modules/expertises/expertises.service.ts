@@ -39,7 +39,7 @@ export class ExpertisesService {
     }
 
     async createExpertise(dto: CreateExpertiseDto): Promise<ExpertiseView> {
-        if (await this.prisma.expertises.findUnique({ where: { code: dto.code }}))
+        if (await this.prisma.expertises.findUnique({ where: { code: dto.code }, select: { id: true }}))
             throw new ConflictException('Expertise code already exists')
         
         const expertise = await this.prisma.expertises.create({
@@ -91,8 +91,10 @@ export class ExpertisesService {
         const { page = 1, limit = 20 } = q;
         const where: Prisma.expertisesWhereInput = {
             ...(q.search && {
-                code: { contains: q.search, mode: 'insensitive'},
-                name: { contains: q.search, mode: 'insensitive'},
+                OR: [
+                    { code: { startsWith: q.search, mode: 'insensitive'}},
+                    { name: { contains: q.search, mode: 'insensitive'}},
+                ],
             }),
         };
 
@@ -112,9 +114,9 @@ export class ExpertisesService {
         };
     }
 
-    async create({ dto, actorId }: CreateExpertiseMsg): Promise<ExpertiseView> {
+    async create({ dto, actor }: CreateExpertiseMsg): Promise<ExpertiseView> {
         const expertise = await this.createExpertise(dto);
-        this.events.created(expertise, actorId);
+        this.events.created(expertise, actor);
         return expertise;
     }
 
@@ -139,7 +141,7 @@ export class ExpertisesService {
         });
 
         const view = toAssignExpertiseView(assigned);
-        this.events.assigned(view, actor.sub);
+        this.events.assigned(view, actor);
 
         return {
             user,
@@ -168,7 +170,7 @@ export class ExpertisesService {
         });
 
         const view = toAssignExpertiseView(revoked, new Date());
-        this.events.revoked(view, actor.sub);
+        this.events.revoked(view, actor);
 
         return {
             user,

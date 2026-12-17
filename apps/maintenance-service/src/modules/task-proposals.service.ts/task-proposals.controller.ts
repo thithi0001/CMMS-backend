@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from "@nestjs/microservices";
 import { TASK_PROPOSAL_CMD } from "@app/shared";
 import type {
     CreateTaskProposalMsg,
+    ConfirmTaskProposalMsg,
     DeleteTaskProposalMsg,
     FindTaskProposalMsg,
     UpdateTaskProposalMsg,
@@ -24,7 +25,7 @@ export class TaskProposalsController {
     }
 
     @MessagePattern(TASK_PROPOSAL_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateTaskProposalMsg) {
+    confirm(@Payload() msg: ConfirmTaskProposalMsg) {
         return this.taskProposals.confirm(msg);
     }
 

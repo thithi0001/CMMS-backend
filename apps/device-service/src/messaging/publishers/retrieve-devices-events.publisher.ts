@@ -1,9 +1,9 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
     buildEvent, BUS_CLIENT, RetrieveDevicePayload, RetrieveDeviceView,
     RETRIEVE_DEVICE_EVT, SERVICES,
-    Role,
 } from '@app/shared';
 
 @Injectable()
@@ -19,9 +19,9 @@ export class RetrieveDevicesEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({
-            type, source: SERVICES.DEVICE, data, actorId
+            type, source: SERVICES.DEVICE, data, actor
         });
 
         this.bus.emit(type, event).subscribe({
@@ -29,40 +29,40 @@ export class RetrieveDevicesEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(retrieve: RetrieveDeviceView, actorId: number, actorRole: Role) {
+    created(retrieve: RetrieveDeviceView, actor: JwtPayload) {
         this.publish<RetrieveDevicePayload>(RETRIEVE_DEVICE_EVT.CREATED, {
             retrieveDeviceId: retrieve.id,
             deviceCode: retrieve.device.code,
             creatorId: retrieve.creatorId,
-            actorRole // creator 
-        }, actorId);
+            actorRole: actor.roleCode // creator 
+        }, actor);
     }
 
-    updated(retrieve: RetrieveDeviceView, changedFields: string[], actorId: number, actorRole: Role) {
+    updated(retrieve: RetrieveDeviceView, changedFields: string[], actor: JwtPayload) {
         this.publish<RetrieveDevicePayload>(RETRIEVE_DEVICE_EVT.UPDATED, {
             retrieveDeviceId: retrieve.id,
             deviceCode: retrieve.device.code,
             creatorId: retrieve.creatorId,
             changedFields,
-            actorRole // creator 
-        }, actorId);
+            actorRole: actor.roleCode // creator 
+        }, actor);
     }
 
-    confirmed(retrieve: RetrieveDeviceView, actorId: number, actorRole: Role) {
+    confirmed(retrieve: RetrieveDeviceView, actor: JwtPayload) {
         this.publish<RetrieveDevicePayload>(RETRIEVE_DEVICE_EVT.CONFIRMED, {
             retrieveDeviceId: retrieve.id,
             deviceCode: retrieve.device.code,
             creatorId: retrieve.creatorId,
-            actorRole // confirmer 
-        }, actorId);
+            actorRole: actor.roleCode // confirmer 
+        }, actor);
     }
 
-    deleted(retrieve: RetrieveDeviceView, actorId: number, actorRole: Role) {
+    deleted(retrieve: RetrieveDeviceView, actor: JwtPayload) {
         this.publish<RetrieveDevicePayload>(RETRIEVE_DEVICE_EVT.DELETED, {
             retrieveDeviceId: retrieve.id,
             deviceCode: retrieve.device.code,
             creatorId: retrieve.creatorId,
-            actorRole // creator 
-        }, actorId);
+            actorRole: actor.roleCode // creator 
+        }, actor);
     }
 }

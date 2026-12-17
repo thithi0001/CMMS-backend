@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class UsageItemEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.INVENTORY, data, actorId 
+            type, source: SERVICES.INVENTORY, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,28 +30,28 @@ export class UsageItemEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(u: UsageItemView, actorId: number) {
+    created(u: UsageItemView, actor: JwtPayload) {
         this.publish<UsageItemListEventPayload>(USAGE_ITEM_LIST_EVT.CREATED, {
             listId: u.id,
             creatorId: u.creatorId,
             totalItem: u.details.length
-        }, actorId);
+        }, actor);
     }
 
-    itemsUpdated(u: UsageItemView, updatedItems: number[], actorId: number) {
+    itemsUpdated(u: UsageItemView, updatedItems: number[], actor: JwtPayload) {
         this.publish<UsageItemListEventPayload>(USAGE_ITEM_LIST_EVT.UPDATED, {
             listId: u.id,
             creatorId: u.creatorId,
             totalItem: u.details.length,
             updatedItems
-        }, actorId);
+        }, actor);
     }
     
-    blocked(u: UsageItemView, actorId: number) {
+    blocked(u: UsageItemView, actor: JwtPayload) {
         this.publish<UsageItemListEventPayload>(USAGE_ITEM_LIST_EVT.BLOCKED, {
             listId: u.id,
             creatorId: u.creatorId,
             totalItem: u.details.length
-        }, actorId);
+        }, actor);
     }
 }

@@ -141,7 +141,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 
 		this.events.documentUploaded(
 			{ documentId: id, fileName: document.file_name, sizeBytes },
-			actor.sub,
+			actor,
 		);
 		setImmediate(() => void this.process(id));
 		return this.get({ id });
@@ -235,9 +235,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		const limit = query.limit ?? 20;
 		const where: Prisma.documentsWhereInput = {
 			...(query.status && { status: query.status }),
-			...(query.deviceType && {
-				device_type: { equals: query.deviceType, mode: 'insensitive' },
-			}),
+			...(query.deviceType && { device_type: { equals: query.deviceType, mode: 'insensitive' }}),
 		};
 		const [documents, total] = await this.prisma.$transaction([
 			this.prisma.documents.findMany({

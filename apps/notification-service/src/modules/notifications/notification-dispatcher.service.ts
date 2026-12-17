@@ -33,7 +33,7 @@ export class NotificationDispatcherService {
                         event_type: event.type,
                         ref_type: 'user',
                         ref_id: event.data.userId,
-                        creator_id: event.actorId ?? null,
+                        creator_id: event.actor?.id ?? null,
                         source_event_id: event.eventId,
                     },
                 });

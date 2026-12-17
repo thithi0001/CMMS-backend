@@ -67,12 +67,10 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
             id: device.supplier_id,
             name: device.sources_devices_supplier_idTosources.name,
         },
-        currentUsage: currentEmployee
-            ? {
-                id: currentEmployee.id,
-                employeeId: currentEmployee.employee_id,
-            }
-            : undefined,
+        currentUsage: currentEmployee ? {
+            id: currentEmployee.id,
+            employeeId: currentEmployee.employee_id,
+        } : undefined,
         code: device.code,
         model: device.model || undefined,
         serialNumber: device.serial_number || undefined,
@@ -105,16 +103,16 @@ type AssignWithRelation = Prisma.assign_devicesGetPayload<{
 export function toAssignDeviceView(a: AssignWithRelation): AssignDeviceView {
     return {
         id: a.id,
-        category: {
+        category: a.categories ? {
             id: a.category_id,
             name: a.categories.name,
-        },
+        } : null,
         creatorId: a.creator_id,
         reason: a.reason || "",
         require: a.require || "",
         status: a.status as RequestStatus,
         approverId: a.approver_id || undefined,
-        apprvedAt: a.approved_at?.toISOString(),
+        approvedAt: a.approved_at?.toISOString(),
         createdAt: a.created_at?.toISOString() || "Missing",
     };
 }

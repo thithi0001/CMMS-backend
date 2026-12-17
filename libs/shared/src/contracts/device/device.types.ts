@@ -70,15 +70,15 @@ export interface DeviceHistoryView {
 export interface AssignDeviceView {
     id: number;
     category: {
-        id: number;
-        name: string;
-    };
+        id: number | null;
+        name: string | null;
+    } | null;
     creatorId: number;
     reason: string;
     require: string;
     status: RequestStatus;
     approverId?: number;
-    apprvedAt?: string;
+    approvedAt?: string;
     createdAt: string;
 }
 

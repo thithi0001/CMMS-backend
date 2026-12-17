@@ -5,6 +5,7 @@ import type {
     CreateHandoverDeviceMsg,
     DeleteHandoverDeviceMsg,
     FindHandoverDeviceMsg,
+    ConfirmHandoverDeviceMsg,
     UpdateHandoverDeviceMsg,
 } from '@app/shared';
 import { HandoverDevicesService } from "./handover-devices.service";
@@ -24,7 +25,7 @@ export class HandoverDevicesController {
     }
 
     @MessagePattern(HANDOVER_DEVICE_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateHandoverDeviceMsg) {
+    confirm(@Payload() msg: ConfirmHandoverDeviceMsg) {
         return this.handoverDevices.confirm(msg);
     }
 

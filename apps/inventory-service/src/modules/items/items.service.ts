@@ -91,6 +91,11 @@ export class ItemsService implements OnModuleDestroy {
     }
 
     async create({ dto, actor }: CreateItemMsg): Promise<ItemView> {
+        const existed = await this.prisma.items.findUnique({ 
+            where: { code: dto.code }, select: { id: true },
+        });
+        if (existed) throw new ConflictException('Item code already exists');
+        
         const item = await this.prisma.$transaction(async tx => {
             const sourceIds = [...new Set([
                 dto.manufacturerId,
@@ -138,7 +143,7 @@ export class ItemsService implements OnModuleDestroy {
             });
         });
         const view = await this.toItemView(item);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -170,7 +175,7 @@ export class ItemsService implements OnModuleDestroy {
             include: this.itemInclude,
         });
         const view = await this.toItemView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+        this.events.updated(view, changedFields, actor);
         return view;
     }
 

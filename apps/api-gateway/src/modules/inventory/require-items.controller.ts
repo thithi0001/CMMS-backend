@@ -2,11 +2,11 @@ import {
     Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import type {
-    CreateRequireItemMsg, DeleteRequireItemMsg, JwtPayload, Paginated,
+    CreateRequireItemMsg, ConfirmRequireItemMsg, DeleteRequireItemMsg, JwtPayload, Paginated,
     RequireItemActionMsg, RequireItemView, UpdateRequireItemMsg,
 } from '@app/shared';
 import {
-    CreateRequireItemDto, FindRequireItemQueryDto, REQUIRE_ITEM_CMD, Role,
+    CreateRequireItemDto, ConfirmRequireItemDto, FindRequireItemQueryDto, REQUIRE_ITEM_CMD, Role,
     UpdateRequireItemDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
@@ -74,11 +74,12 @@ export class RequireItemsController {
     @Post(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
+        @Body() dto: ConfirmRequireItemDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<RequireItemView, RequireItemActionMsg>(
+        return this.bus.send<RequireItemView, ConfirmRequireItemMsg>(
             REQUIRE_ITEM_CMD.CONFIRM,
-            { id, actor },
+            { id, data: dto, actor },
         );
     }
 

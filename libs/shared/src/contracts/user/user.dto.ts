@@ -5,7 +5,7 @@ import {
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
 import { Role } from '@app/shared/types/role';
-import { FindQueryDto } from '@app/shared/types/find-query';
+import { FindQueryDto } from '@app/shared/types/dto';
 
 export class CreateUserDto {
     @IsString()
@@ -13,11 +13,6 @@ export class CreateUserDto {
     @MaxLength(32)
     @Matches(/^[a-zA-Z0-9_.]+$/, { message: 'username chỉ gồm chữ, số, dấu _ và .' })
     username!: string;
-
-    @IsString()
-    @MinLength(8)
-    @MaxLength(72) // giới hạn của bcrypt
-    password!: string;
 
     @IsEmail()
     email!: string;
@@ -59,6 +54,7 @@ export class UpdateUserDto {
     @IsString() @IsOptional() fullname?: string;
     @IsString() @IsOptional() phone?: string;
     
+    @IsOptional() 
     @Matches(/^\d{4}-\d{2}-\d{2}$/, {
         message: 'dob phải có định dạng YYYY-MM-DD',
     })
@@ -66,7 +62,6 @@ export class UpdateUserDto {
         { strict: true },
         { message: 'dob không phải ngày hợp lệ' },
     )
-    @IsOptional() 
     dob?: string;
 }
 
@@ -76,8 +71,13 @@ export class UpdateRoleDto {
 }
 
 export class ChangePasswordDto {
-    @IsString() @IsNotEmpty() currentPassword!: string;
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(8)
+    @MaxLength(72)
+    currentPassword!: string;
 
+    @IsNotEmpty()
     @IsString()
     @MinLength(8)
     @MaxLength(72)

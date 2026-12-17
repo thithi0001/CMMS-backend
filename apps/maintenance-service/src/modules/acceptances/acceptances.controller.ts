@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from "@nestjs/microservices";
 import { ACCEPTANCE_CMD } from "@app/shared";
 import type {
     CreateAcceptanceMsg,
+    ConfirmAcceptanceMsg,
     DeleteAcceptanceMsg,
     FindAcceptanceMsg,
     UpdateAcceptanceMsg,
@@ -24,7 +25,7 @@ export class AcceptancesController {
     }
 
     @MessagePattern(ACCEPTANCE_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateAcceptanceMsg) {
+    confirm(@Payload() msg: ConfirmAcceptanceMsg) {
         return this.acceptances.confirm(msg);
     }
 

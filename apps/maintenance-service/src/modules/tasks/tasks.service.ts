@@ -34,7 +34,7 @@ export class TasksService {
 
     private readonly taskInclude = {
         task_ticket: { select: { ticket_id: true }},
-        task_device: { select: { device_id: true }},
+        task_device: { select: { device_id: true, device_state: true }},
     } satisfies Prisma.tasksInclude;
 
     async create({ dto, actor }: CreateTaskMsg): Promise<TaskView> {
@@ -55,7 +55,7 @@ export class TasksService {
             include: this.taskInclude,
         });
         const view = toTaskView(task);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
     
@@ -132,7 +132,7 @@ export class TasksService {
             .slice(0, take);
     }
 
-    async findAll({ q, actor}: FindTaskMsg): Promise<Paginated<TaskView>> {
+    async findAll({ q, actor }: FindTaskMsg): Promise<Paginated<TaskView>> {
         const { page = 1, limit = 20, me = true } = q;
         const dateFilter = {
             ...(q.from !== undefined ? { gte: new Date(q.from) } : {}),
@@ -249,7 +249,7 @@ export class TasksService {
 
         const view = toTaskView(result.task);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
     
@@ -284,7 +284,7 @@ export class TasksService {
         });
 
         const view = toTaskView(result.task);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 
@@ -292,9 +292,15 @@ export class TasksService {
         oldStage: TaskStage,
         { id, data, actor }: ChangeTaskStageMsg,
         actualTimes: { actual_start_at?: Date; actual_end_at?: Date } = {},
+        deviceState?: DeviceState,
     ): Promise<TaskView> {
         const updated = await this.prisma.$transaction(async tx => {
             
+            if (deviceState) {
+                await tx.task_device.update({
+                    where: { id }, data: { device_state: deviceState },
+                });
+            }
             const result = await tx.tasks.updateMany({
                 where: { id, stage: oldStage },
                 data: { stage: data.newStage, ...actualTimes },
@@ -302,11 +308,9 @@ export class TasksService {
 
             if (result.count === 0) {
                 const current = await tx.tasks.findUnique({
-                    where: { id },
-                    select: { id: true },
+                    where: { id }, select: { id: true },
                 });
-                if (!current)
-                    throw new NotFoundException('Task not found');
+                if (!current) throw new NotFoundException('Task not found');
                 throw new ConflictException('Task stage changed; reload and retry');
             }
 
@@ -316,7 +320,7 @@ export class TasksService {
             });
         });
         const view = toTaskView(updated);
-        this.events.stageChanged(view, oldStage, actor.sub);
+        this.events.stageChanged(view, oldStage, actor);
         return view;
     }
 
@@ -333,9 +337,9 @@ export class TasksService {
         const msg: ChangeDeviceStateMsg = {
             id: task.deviceId,
             data: { newState: DeviceState.UNDER_MAINTENANCE },
-            actor,
+            actor
         }
-        await this.devices.deviceUnderMaintenance(msg);
+        await this.devices.changeDeviceState(msg);
 
         return this.changeStage(
             task.stage,
@@ -354,7 +358,16 @@ export class TasksService {
         if (!isAssignedToTask)
             throw new UnauthorizedException('Unauthorized to perform this action');
         if (task.stage !== TaskStage.IN_PROGRESS)
-            throw new ForbiddenException('Can only end an IN PROGRESS task');
+            throw new ForbiddenException('Can only end an IN_PROGRESS task');
+
+        if (task.deviceId) {
+            const msg: ChangeDeviceStateMsg = {
+                id: task.deviceId,
+                data: { newState: DeviceState.TESTING },
+                actor
+            }
+            await this.devices.changeDeviceState(msg);
+        }
 
         return this.changeStage(
             task.stage,
@@ -390,14 +403,48 @@ export class TasksService {
             throw new UnauthorizedException('Unauthorized to perform this action');
         if (task.stage !== TaskStage.CANCELLED)
             throw new ForbiddenException('Can only reopen a CANCELLED task');
-        // phải kiểm tra device của task có đang trong task khác đang thực hiện không
+        
+        let deviceState: DeviceState | undefined = undefined;
+        if (task.deviceId) {
+            deviceState = (await this.devices.findDeviceById(task.deviceId)).state as DeviceState;
+            const included: DeviceState[] = [
+                DeviceState.AVAILABLE,
+                DeviceState.IN_USE,
+                DeviceState.BROKEN,
+            ];
+            if (!included.includes(deviceState)) {
+                throw new ConflictException(`Cannot reopen task 
+                    because device is in ${deviceState.toUpperCase()} state`);
+            }
+            // TESTING => đang nghiệm thu ở task khác 
+            // UNDER_MAINTENANCE => đang được bảo trì/sửa chữa ở task khác 
+            // AWAITING_PARTS => đang chờ linh kiện/vật tư ở task khác 
+            // AWAITING_DISPOSED => đang chờ thanh lý thì không cần sửa
+            // DISPOSED => đã thanh lý rồi thì không cần sửa
+            // còn lại vẫn có khả năng đang ở trong 1 TODO task 
+            // kiểm tra device của task có đang trong task khác đang thực hiện không
+            const existed = await this.findAll({
+                q: {
+                    limit: 1,
+                    deviceId: task.deviceId,
+                    stage: TaskStage.TODO,
+                    me: false
+                },
+                actor // ADMIN || MANAGER 
+            });
+            if (existed.items.length > 0) {
+                throw new ConflictException('Device is currently in another task, complete that task before reopen this task');
+            }
+        }
+        
         return this.changeStage(
             task.stage, 
             { 
                 id, 
                 data: { newStage: TaskStage.TODO }, 
-                actor 
-            }
+                actor
+            }, {},
+            deviceState
         );
     }
 
@@ -410,6 +457,23 @@ export class TasksService {
             throw new ForbiddenException('Can only evaluate a DONE task');
         if (data.newStage !== TaskStage.PASS && data.newStage !== TaskStage.FAIL)
             throw new ForbiddenException('A task can only be evaluated as PASS or FAIL.');
+        
+        const acceptance = await this.prisma.acceptance_reports.findFirst({
+            where: { task_id: id }, select: { id: true },
+        });
+        // cảnh báo nếu task chưa được nghiệm thu "Task chưa được nghiệm thu"
+        if (!acceptance) throw new BadRequestException('This task has not yet been reviewed');
+
+        if (task.deviceId && task.deviceState) {
+            const dns = data.deviceNewState || task.deviceState;
+            const msg: ChangeDeviceStateMsg = {
+                id: task.deviceId,
+                data: { newState: dns },
+                actor
+            }
+            await this.devices.changeDeviceState(msg);
+        }
+
 
         return this.changeStage(task.stage, { id, data, actor });
     }

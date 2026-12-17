@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -18,9 +19,9 @@ export class DisposeDevicesEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
 
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({
-            type, source: SERVICES.DEVICE, data, actorId
+            type, source: SERVICES.DEVICE, data, actor
         });
 
         this.bus.emit(type, event).subscribe({
@@ -28,11 +29,11 @@ export class DisposeDevicesEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    disposed(disposal: DisposeDeviceView, actorId: number) {
+    disposed(disposal: DisposeDeviceView, actor: JwtPayload) {
         this.publish<DisposeDevicePayload>(DISPOSE_DEVICE_EVT.DISPOSED, {
             deviceId: disposal.id,
             deviceCode: disposal.deviceCode,
             creatorId: disposal.creatorId,
-        }, actorId);
+        }, actor);
     }
 }

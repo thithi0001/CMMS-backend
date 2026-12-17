@@ -76,7 +76,7 @@ export class AssigneesService {
             if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED)
                 throw new ConflictException('Can only assign TECHNICIAN to a TODO and CANCELLED task');
             
-            const assigneeRoleCode = (await this.employees.findById(dto.assigneeId)).user.role.code;
+            const assigneeRoleCode = (await this.employees.findById(dto.assigneeId)).user.roleCode;
             if (assigneeRoleCode !== Role.TECHNICIAN)
                 throw new BadRequestException('Only technicians can be assigned to tasks');
 
@@ -89,7 +89,7 @@ export class AssigneesService {
         });
 
         const view = toAssigneeView(assignee);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -117,7 +117,7 @@ export class AssigneesService {
         });
         
         const view = toAssigneeView(result.assignee);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

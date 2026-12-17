@@ -31,8 +31,7 @@ export class DeviceEmployeeService {
 
     async create({ dto, actor }: CreateDeviceEmployeeMsg): Promise<DeviceEmployeeView> {
         const employee = await this.employees.findById(dto.employeeId);
-        if (employee.employee.endDate)
-            throw new ConflictException('Employee is no longer working');
+        if (employee.endDate) throw new ConflictException('Employee is no longer working');
 
         const inUse = await this.prisma.device_employee.findFirst({
             where: {
@@ -74,7 +73,7 @@ export class DeviceEmployeeService {
         });
 
         const view = toDeviceEmployeeView(deviceEmployee);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -171,7 +170,7 @@ export class DeviceEmployeeService {
         });
 
         const view = toDeviceEmployeeView(updated);
-        this.events.returned(view, newState, actor.sub);
+        this.events.returned(view, newState, actor);
         return view;
     }
 }

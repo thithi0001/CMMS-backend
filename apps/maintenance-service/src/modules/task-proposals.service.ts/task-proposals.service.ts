@@ -4,6 +4,7 @@ import {
 import { 
     Role, Paginated,
     UpdateTaskProposalMsg,
+    ConfirmTaskProposalMsg,
     FindTaskProposalMsg,
     CreateTaskProposalMsg,
     DeleteTaskProposalMsg,
@@ -91,7 +92,7 @@ export class TaskProposalsService {
         });
 
         const view = toTaskProposalView(proposal);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -124,15 +125,13 @@ export class TaskProposalsService {
         
         const view = toTaskProposalView(result.proposal);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateTaskProposalMsg): Promise<TaskProposalView> {
-        if (!data.status)
-            throw new BadRequestException('Proposal status is required');
+    async confirm({ id, data, actor }: ConfirmTaskProposalMsg): Promise<TaskProposalView> {
         if (data.status === ProposalStatus.PENDING)
-            throw new ConflictException('Cannot pending a task proposal');
+            throw new BadRequestException('Cannot pending a task proposal');
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -142,6 +141,9 @@ export class TaskProposalsService {
             `;
             const proposal = await tx.task_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
+            if (!proposal.updated_at 
+                || new Date(data.updatedAt).getTime() !== proposal.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
@@ -159,7 +161,7 @@ export class TaskProposalsService {
         });
         
         const view = toTaskProposalView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
     
@@ -182,7 +184,7 @@ export class TaskProposalsService {
         });
 
         const view = toTaskProposalView(result.proposal);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

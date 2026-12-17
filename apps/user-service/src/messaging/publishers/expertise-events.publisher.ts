@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class ExpertiseEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.USER, data, actorId 
+            type, source: SERVICES.USER, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,26 +30,26 @@ export class ExpertiseEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(e: ExpertiseView, actorId: number) {
+    created(e: ExpertiseView, actor: JwtPayload) {
         this.publish<ExpertiseEventPayload>(EXPERTISE_EVT.CREATED, {
             expertiseId: e.id,
             expertiseCode: e.code,
-        }, actorId);
+        }, actor);
     }
 
-    assigned(e: AssignExpertiseView, actorId: number) {
+    assigned(e: AssignExpertiseView, actor: JwtPayload) {
         this.publish<ExpertiseEventPayload>(EXPERTISE_EVT.ASSIGNED, {
             userId: e.userId,
             expertiseId: e.expertiseId,
             assignedAt: e.assignedAt,
-        }, actorId);
+        }, actor);
     }
 
-    revoked(e: AssignExpertiseView, actorId: number) {
+    revoked(e: AssignExpertiseView, actor: JwtPayload) {
         this.publish<ExpertiseEventPayload>(EXPERTISE_EVT.REVOKED, {
             userId: e.userId,
             expertiseId: e.expertiseId,
             revokedAt: e.revokedAt,
-        }, actorId);
+        }, actor);
     }
 }

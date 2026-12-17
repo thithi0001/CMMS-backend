@@ -1,4 +1,4 @@
-import { TaskStage } from "@app/shared";
+import { AcceptanceStatus, TaskStage } from "@app/shared";
 
 export interface TaskEventPayload {
     taskId: number;
@@ -34,6 +34,7 @@ export interface AcceptanceEventPayload {
     acceptanceId: number;
     creatorId: number;
     taskId: number;
+    status?: AcceptanceStatus;
     changedFields?: string[];
 }
 
@@ -41,7 +42,6 @@ export interface AssigneeEventPayload {
     id: number;
     assigneeId: number;
     taskId: number;
-    changedFields?: string[];
 }
 
 export interface DamageReportEventPayload {

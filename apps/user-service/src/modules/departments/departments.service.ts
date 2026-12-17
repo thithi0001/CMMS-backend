@@ -19,7 +19,7 @@ export class DepartmentsService {
     ) {}
 
     async createDepartment(dto: CreateDepartmentDto): Promise<DepartmentView> {
-        if (await this.prisma.departments.findUnique({ where: { code: dto.code } })) {
+        if (await this.prisma.departments.findUnique({ where: { code: dto.code }, select: { id: true }})) {
             throw new ConflictException('Department code already exists');
         }
         
@@ -34,9 +34,9 @@ export class DepartmentsService {
     }
 
     // === RPC ===
-    async create({ dto, actorId }: CreateDepartmentMsg): Promise<DepartmentView> {
+    async create({ dto, actor }: CreateDepartmentMsg): Promise<DepartmentView> {
         const department = await this.createDepartment(dto);
-        this.events.created(department, actorId);
+        this.events.created(department, actor);
         return department;
     }
 
@@ -53,8 +53,8 @@ export class DepartmentsService {
         const where: Prisma.departmentsWhereInput = {
             ...(q.search && {
                 OR: [
+                    { code: { startsWith: q.search, mode: 'insensitive' } },
                     { name: { contains: q.search, mode: 'insensitive' } },
-                    { code: { contains: q.search, mode: 'insensitive' } },
                 ],
             }),
         };

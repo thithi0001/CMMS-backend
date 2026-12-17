@@ -1,13 +1,15 @@
 import {
     ConflictException, ForbiddenException, Injectable, NotFoundException
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import {
-    CreateUserMsg, DeactivateUserMsg, UpdateRoleMsg, UpdateUserMsg,
+    CreateUserMsg, UpdateRoleMsg, UpdateUserMsg, SetUserActiveMsg,
     FindUserQueryDto, CreateUserDto,
     Paginated,
     UserStats, UserView,
     Role,
+    buildAuditChanges,
     myParseDate,
 } from '@app/shared';
 import { UserEventsPublisher } from '../../messaging/publishers/user-events.publisher';
@@ -20,6 +22,7 @@ export class UsersService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: UserEventsPublisher,
+        private readonly config: ConfigService,
     ) {}
 
     // === Nội bộ ===
@@ -60,19 +63,31 @@ export class UsersService {
     async createUser(dto: CreateUserDto): Promise<UserView> {
         const username = dto.username.toLowerCase();
         const email = dto.email.toLowerCase();
+
+        const existed = await this.prisma.users.findFirst({
+            where: { OR: [
+                { username },
+                { email },
+            ]},
+            select: {
+                username: true,
+                email: true,
+            },
+        });
+        if (existed) {
+            if (existed.username === username) throw new ConflictException('Username existed');
+            if (existed.email === email) throw new ConflictException('Email has been used');
+        }
+
+        const defaultPassword = this.config.getOrThrow<string>('DEFAULT_PASSWORD');
+        if (!defaultPassword) {
+            throw new Error('DEFAULT_PASSWORD must be configured');
+        }
         const role = await this.resolveRole(dto.roleCode);
-
-        if (await this.prisma.users.findUnique({ where: { username }})) {
-            throw new ConflictException('Username existed');
-        }
-        if (await this.prisma.users.findUnique({ where: { email }})) {
-            throw new ConflictException('Email has been used');
-        }
-
         const user = await this.prisma.users.create({
             data: {
                 username,
-                hashed_password: await bcrypt.hash(dto.password, 12),
+                hashed_password: await bcrypt.hash(defaultPassword, 12),
                 email,
                 role_id: role.id,
                 fullname: dto.fullname,
@@ -86,9 +101,9 @@ export class UsersService {
     }
 
     // === RPC ===
-    async create({ dto, actorId }: CreateUserMsg): Promise<UserView> {
+    async create({ dto, actor }: CreateUserMsg): Promise<UserView> {
         const user = await this.createUser(dto);
-        this.events.created(user, actorId);
+        this.events.created(user, actor);
         return user;
     }
 
@@ -100,7 +115,7 @@ export class UsersService {
             ...(role && { role_id: role.id }),
             ...(q.search && {
                 OR: [
-                    { username: { contains: q.search, mode: 'insensitive' }},
+                    { username: { startsWith: q.search, mode: 'insensitive' }},
                     { fullname: { contains: q.search, mode: 'insensitive' }},
                     { email: { contains: q.search, mode: 'insensitive' }},
                 ],
@@ -131,27 +146,26 @@ export class UsersService {
     }
 
     async update({ id, data, actor }: UpdateUserMsg): Promise<UserView> {
-        const user = await this.findById(id);
-        if (actor.sub !== user.id)
+        const current = await this.findUserById(id);
+        if (!current) throw new NotFoundException('User not found');
+        if (actor.sub !== current.id)
             throw new ForbiddenException("You can only update your data");
 
         const patch = {
             fullname: data.fullname,
             phone: data.phone,
-            dob: myParseDate(data.dob, 'dob'),
+            dob: myParseDate(data.dob, 'date of birth'),
         };
-        const changedFields = Object.entries(patch)
-            .filter(([,v]) => v !== undefined)
-            .map(([k]) => k);
-        if (!changedFields.length) return user;
+        const changes = buildAuditChanges(current, patch);
+        if (!changes.length) return toUserView(current);
 
         const updated = await this.prisma.users.update({
-            where: { id: user.id },
+            where: { id: current.id },
             data: patch,
             include: { roles: true },
         });
         const view = toUserView(updated);
-        this.events.updated(view, changedFields, actor.sub);
+        this.events.updated(view, changes, actor);
         return view;
     }
 
@@ -161,8 +175,7 @@ export class UsersService {
         if (actor.sub === id)
             throw new ForbiddenException('Cannot change your own role');
 
-        const current = await this.findUserById(id);
-        if (!current) throw new NotFoundException('User not found');
+        const current = await this.findById(id);
         const role = await this.resolveRole(roleCode);
 
         const user = await this.prisma.users.update({
@@ -172,25 +185,59 @@ export class UsersService {
         });
 
         const view = toUserView(user);
-        if (current.role_id !== role.id)
-            this.events.roleChanged(view, current.roles.code, role.code, actor.sub);
+        if (current.role.id !== role.id)
+            this.events.roleChanged(view, current.role.code, role.code, actor);
         return view;
     }
 
-    async deactivate({ id, actor }: DeactivateUserMsg): Promise<UserView> {
+    async deactivate({ id, actor }: SetUserActiveMsg): Promise<UserView> {
         if (actor.roleCode !== Role.ADMIN)
             throw new ForbiddenException('ADMIN only');
         if (actor.sub === id)
             throw new ForbiddenException('Cannot deactivate yourself');
-        await this.findById(id);
 
-        const user = await this.prisma.users.update({
-            where: { id },
-            data: { is_active: false },
-            include: { roles: true },
+        return this.setActive({ id, actor }, false);
+    }
+
+    async activate({ id, actor }: SetUserActiveMsg): Promise<UserView> {
+        if (actor.roleCode !== Role.ADMIN)
+            throw new ForbiddenException('ADMIN only');
+
+        return this.setActive({ id, actor }, true);
+    }
+
+    private async setActive(
+        { id, actor }: SetUserActiveMsg,
+        isActive: boolean,
+    ): Promise<UserView> {
+        const user = await this.prisma.$transaction(async tx => {
+            await tx.$queryRaw`
+                SELECT id FROM users 
+                WHERE id = ${id}
+                FOR UPDATE
+            `;
+            const current = await tx.users.findUnique({
+                where: { id },
+                include: { roles: true },
+            });
+            if (!current) throw new NotFoundException('User not found');
+            if (current.is_active === isActive) return { user: current, changed: false };
+
+            return {
+                user: await tx.users.update({
+                    where: { id },
+                    data: { is_active: isActive },
+                    include: { roles: true },
+                }),
+                changed: true,
+            };
         });
-        const view = toUserView(user);
-        this.events.deactivated(view, actor.sub);
+
+        const view = toUserView(user.user);
+        if (user.changed) {
+            if (isActive) this.events.activated(view, actor);
+            else this.events.deactivated(view, actor);
+        }
         return view;
     }
 

@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class DeviceSourceEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.DEVICE, data, actorId 
+            type, source: SERVICES.DEVICE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,25 +30,25 @@ export class DeviceSourceEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(s: DeviceSourceView, actorId: number) {
+    created(s: DeviceSourceView, actor: JwtPayload) {
         this.publish<DeviceSourceEventPayload>(DEVICE_SOURCE_EVT.CREATED, {
             sourceId: s.id,
             sourceCode: s.code,
-        }, actorId);
+        }, actor);
     }
 
-    updated(s: DeviceSourceView, changedFields: string[], actorId: number) {
+    updated(s: DeviceSourceView, changedFields: string[], actor: JwtPayload) {
         this.publish<DeviceSourceEventPayload>(DEVICE_SOURCE_EVT.UPDATED, {
             sourceId: s.id,
             sourceCode: s.code,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    deleted(s: DeviceSourceView, actorId: number) {
+    deleted(s: DeviceSourceView, actor: JwtPayload) {
         this.publish<DeviceSourceEventPayload>(DEVICE_SOURCE_EVT.DELETED, {
             sourceId: s.id,
             sourceCode: s.code
-        }, actorId);
+        }, actor);
     }
 }

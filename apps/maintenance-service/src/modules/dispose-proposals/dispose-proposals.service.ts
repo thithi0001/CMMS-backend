@@ -4,12 +4,14 @@ import {
 import { 
     Role, Paginated,
     UpdateDisposeProposalMsg,
+    ConfirmDisposeProposalMsg,
     FindDisposeProposalMsg,
     CreateDisposeProposalMsg,
     DeleteDisposeProposalMsg,
     DisposeProposalView,
     ProposalStatus,
     TaskStage,
+    DeviceState,
 } from '@app/shared';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -93,7 +95,7 @@ export class DisposeProposalsService {
         });
 
         const view = toDisposeProposalView(proposal);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -126,15 +128,13 @@ export class DisposeProposalsService {
         
         const view = toDisposeProposalView(result.proposal);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
-    async confirm({ id, data, actor }: UpdateDisposeProposalMsg): Promise<DisposeProposalView> {
-        if (!data.status)
-            throw new BadRequestException('Proposal status is required');
+    async confirm({ id, data, actor }: ConfirmDisposeProposalMsg): Promise<DisposeProposalView> {
         if (data.status === ProposalStatus.PENDING)
-            throw new ConflictException('Cannot pending a dispose proposal');
+            throw new BadRequestException('Cannot pending a dispose proposal');
 
         const updated = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -144,9 +144,16 @@ export class DisposeProposalsService {
             `;
             const proposal = await tx.dispose_proposals.findUnique({ where: { id }});
             if (!proposal) throw new NotFoundException('Proposal not found');
+            if (!proposal.updated_at 
+                || new Date(data.updatedAt).getTime() !== proposal.updated_at.getTime())
+                throw new ConflictException('Data has changed; reload and retry');
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
+            // chuyển trạng thái thiết bị ban đầu về AWAITING_DISPOSED chờ 
+            await tx.task_device.update({
+                where: { id: proposal.task_id }, data: { device_state: DeviceState.AWAITING_DISPOSED },
+            });
             const task = await tx.tasks.findUnique({ 
                 where: { id: proposal.task_id }, 
                 select: { creator_id: true },
@@ -161,7 +168,7 @@ export class DisposeProposalsService {
         });
         
         const view = toDisposeProposalView(updated);
-        this.events.confirmed(view, actor.sub);
+        this.events.confirmed(view, actor);
         return view;
     }
     
@@ -184,7 +191,7 @@ export class DisposeProposalsService {
         });
 
         const view = toDisposeProposalView(result.proposal);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }

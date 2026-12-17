@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotImplementedException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotImplementedException, UnauthorizedException } from "@nestjs/common";
 import { JwtService, JwtSignOptions } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import * as bcrypt from 'bcryptjs';
@@ -69,7 +69,7 @@ export class AuthService {
         };
         const { accessToken, refreshToken } = await this.generateTokens(payload);
         const view = toUserView(user);
-        this.events.loggedIn(view);
+        this.events.loggedIn(view, payload);
         return {
             accessToken,
             refreshToken,
@@ -133,19 +133,32 @@ export class AuthService {
         return { accessToken, refreshToken };
     }
     
-    async changePassword({ actorId, dto }: ChangePasswordMsg) {
-        const user = await this.users.findUserById(actorId);
+    async changePassword({ actor, dto }: ChangePasswordMsg) {
+        const user = await this.users.findUserById(actor.sub);
         const correctPassword = user ? 
             await bcrypt.compare(dto.currentPassword, user.hashed_password) : 
             false;
         if (!user || !correctPassword) {
             throw new UnauthorizedException('Wrong current password');
         }
+
+        const newPassword = dto.newPassword;
+        if (
+            !/[A-Z]/.test(newPassword) ||
+            !/[a-z]/.test(newPassword) ||
+            !/[0-9]/.test(newPassword) ||
+            !/[^A-Za-z0-9]/.test(newPassword)
+        ) {
+            throw new BadRequestException(
+                'New password must contain at least one uppercase letter, one lowercase letter, one number, and one special character'
+            );
+        }
+
         await this.users.setPassword(
-            actorId,
-            await bcrypt.hash(dto.newPassword, 12)
+            actor.sub,
+            await bcrypt.hash(newPassword, 12)
         );
-        this.events.passwordChanged(actorId, user.username);
+        this.events.passwordChanged(actor);
         return {
             message: 'Password changed successfully'
         };

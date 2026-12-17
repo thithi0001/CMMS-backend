@@ -51,7 +51,12 @@ export interface ExpertiseView {
 
 export interface EmployeeView {
     id: number;
-    userId: number;
+    user: {
+        id: number;
+        username: string;
+        fullName: string;
+        roleCode: Role;
+    };
     department: DepartmentView;
     position: string;
     startDate: string;

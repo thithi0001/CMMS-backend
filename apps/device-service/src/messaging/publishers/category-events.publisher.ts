@@ -1,3 +1,4 @@
+import type { JwtPayload } from '@app/shared';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import {
@@ -19,9 +20,9 @@ export class CategoryEventsPublisher implements OnApplicationBootstrap {
         await this.bus.connect();
     }
     
-    private publish<T>(type: string, data: T, actorId?: number) {
+    private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ 
-            type, source: SERVICES.DEVICE, data, actorId 
+            type, source: SERVICES.DEVICE, data, actor 
         });
         
         this.bus.emit(type, event).subscribe({
@@ -29,26 +30,26 @@ export class CategoryEventsPublisher implements OnApplicationBootstrap {
         });
     }
 
-    created(c: CategoryView, actorId: number) {
+    created(c: CategoryView, actor: JwtPayload) {
         this.publish<CategoryEventPayload>(CATEGORY_EVT.CREATED, {
             categoryId: c.id,
             categoryCode: c.code
-        }, actorId);
+        }, actor);
     }
 
-    updated(c: CategoryView, changedFields: string[], actorId: number) {
+    updated(c: CategoryView, changedFields: string[], actor: JwtPayload) {
         this.publish<CategoryEventPayload>(CATEGORY_EVT.UPDATED, {
             categoryId: c.id,
             categoryCode: c.code,
             changedFields
-        }, actorId);
+        }, actor);
     }
 
-    deleted(c: CategoryView, actorId: number) {
+    deleted(c: CategoryView, actor: JwtPayload) {
         this.publish<CategoryEventPayload>(CATEGORY_EVT.DELETED, {
             categoryId: c.id,
             categoryCode: c.code
-        }, actorId);
+        }, actor);
     }
 
 }

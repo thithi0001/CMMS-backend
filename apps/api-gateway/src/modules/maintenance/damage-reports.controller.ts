@@ -7,6 +7,7 @@ import type {
     DamageReportView,
     FindDamageReportMsg,
     CreateDamageReportMsg,
+    ConfirmDamageReportMsg,
     UpdateDamageReportMsg,
     DeleteDamageReportMsg,
 } from '@app/shared';
@@ -15,6 +16,7 @@ import {
     FindDamageReportQueryDto,
     CreateDamageReportDto,
     UpdateDamageReportDto,
+    ConfirmDamageReportDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -67,10 +69,10 @@ export class DamageReportsController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateDamageReportDto,
+        @Body() dto: ConfirmDamageReportDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<DamageReportView, UpdateDamageReportMsg>(
+        return this.bus.send<DamageReportView, ConfirmDamageReportMsg>(
             DAMAGE_REPORT_CMD.CONFIRM, {
                 id, data: dto, actor
             }

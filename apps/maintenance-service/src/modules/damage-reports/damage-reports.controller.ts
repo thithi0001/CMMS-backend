@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from "@nestjs/microservices";
 import { DAMAGE_REPORT_CMD } from "@app/shared";
 import type {
     CreateDamageReportMsg,
+    ConfirmDamageReportMsg,
     DeleteDamageReportMsg,
     FindDamageReportMsg,
     UpdateDamageReportMsg,
@@ -24,7 +25,7 @@ export class DamageReportsController {
     }
 
     @MessagePattern(DAMAGE_REPORT_CMD.CONFIRM)
-    confirm(@Payload() msg: UpdateDamageReportMsg) {
+    confirm(@Payload() msg: ConfirmDamageReportMsg) {
         return this.damageReports.confirm(msg);
     }
 

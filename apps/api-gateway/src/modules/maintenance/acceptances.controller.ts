@@ -7,6 +7,7 @@ import type {
     AcceptanceView,
     FindAcceptanceMsg,
     CreateAcceptanceMsg,
+    ConfirmAcceptanceMsg,
     UpdateAcceptanceMsg,
     DeleteAcceptanceMsg,
 } from '@app/shared';
@@ -15,6 +16,7 @@ import {
     FindAcceptanceQueryDto,
     CreateAcceptanceDto,
     UpdateAcceptanceDto,
+    ConfirmAcceptanceDto,
 } from '@app/shared';
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -67,10 +69,10 @@ export class AcceptancesController {
     @Patch(':id/confirm')
     confirm(
         @Param('id', ParseIntPipe) id: number,
-        @Body() dto: UpdateAcceptanceDto,
+        @Body() dto: ConfirmAcceptanceDto,
         @CurrentUser() actor: JwtPayload,
     ) {
-        return this.bus.send<AcceptanceView, UpdateAcceptanceMsg>(
+        return this.bus.send<AcceptanceView, ConfirmAcceptanceMsg>(
             ACCEPTANCE_CMD.CONFIRM, {
                 id, data: dto, actor
             }

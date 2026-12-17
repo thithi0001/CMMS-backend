@@ -1,0 +1,53 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/prisma/generated"
+  previewFeatures = ["partialIndexes"]
+  moduleFormat    = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model audit_logs {
+  id                Int      @id @default(autoincrement())
+  event_id          String   @unique @db.Uuid
+  correlation_id    String   @db.Uuid
+  event_type        String   @db.VarChar(100)
+  source            String   @db.VarChar(100)
+  occurred_at       DateTime @db.Timestamptz(6)
+  recorded_at       DateTime @default(now()) @db.Timestamptz(6)
+  actor_id          Int?
+  actor_employee_id Int?
+  actor_code        String?  @db.VarChar(20)
+  actor_role        String?  @db.VarChar(50)
+  module            String   @db.VarChar(50)
+  action            String   @db.VarChar(50)
+  entity_type       String?  @db.VarChar(50)
+  entity_id         Int?
+  entity_label      String?
+  outcome           outcome  @default(success)
+  severity          severity @default(info)
+  summary           String
+  changes           Json?
+  payload           Json
+  metadata          Json?
+
+  @@index([actor_id, occurred_at(sort: Desc)], map: "idx_audit_logs_actor_occurred_at_desc")
+  @@index([correlation_id], map: "idx_audit_logs_correlation_id")
+  @@index([entity_type, entity_id, occurred_at(sort: Desc)], map: "idx_audit_logs_entity_occurred_at_desc")
+  @@index([module, action, occurred_at(sort: Desc)], map: "idx_audit_logs_module_action_occurred_at_desc")
+  @@index([occurred_at(sort: Desc)], map: "idx_audit_logs_occurred_at_desc")
+  @@index([severity, occurred_at(sort: Desc)], map: "idx_audit_logs_severity_occurred_at_desc")
+}
+
+enum outcome {
+  success
+  failure
+}
+
+enum severity {
+  info
+  warning
+  critical
+}

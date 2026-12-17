@@ -74,7 +74,7 @@ export class InventorySourcesService {
             },
         });
         const view = toInventorySourceView(source);
-        this.events.created(view, actor.sub);
+        this.events.created(view, actor);
         return view;
     }
 
@@ -132,7 +132,7 @@ export class InventorySourcesService {
 
         const view = toInventorySourceView(result.source);
         if (result.changedFields.length)
-            this.events.updated(view, result.changedFields, actor.sub);
+            this.events.updated(view, result.changedFields, actor);
         return view;
     }
 
@@ -160,7 +160,7 @@ export class InventorySourcesService {
             return tx.sources.delete({ where: { id }});
         });
         const view = toInventorySourceView(deleted);
-        this.events.deleted(view, actor.sub);
+        this.events.deleted(view, actor);
         return view;
     }
 }
