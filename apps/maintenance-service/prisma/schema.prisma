@@ -83,10 +83,11 @@ model outbox_events {
 }
 
 model task_device {
-  id         Int       @id
-  device_id  Int
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  tasks      tasks     @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id           Int           @id
+  device_id    Int
+  created_at   DateTime?     @default(now()) @db.Timestamptz(6)
+  device_state device_state?
+  tasks        tasks         @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model task_proposals {
@@ -193,4 +194,15 @@ enum task_tag {
   repair
   handover_device
   other
+}
+
+enum device_state {
+  available
+  in_use
+  broken
+  under_maintenance
+  awaiting_parts
+  testing
+  awaiting_disposed
+  disposed
 }
