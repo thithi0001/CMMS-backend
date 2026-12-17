@@ -8,7 +8,8 @@ import type {
     DamageReportView,
     ProposalStatus,
     DisposeProposalView,
-    TaskProposalView
+    TaskProposalView,
+    DeviceState
 } from '@app/shared';
 import type { 
     Prisma,
@@ -20,7 +21,7 @@ import type {
 type TaskWithDevice = Prisma.tasksGetPayload<{
     include: { 
         task_ticket: { select: { ticket_id: true }},
-        task_device: { select: { device_id: true }},
+        task_device: { select: { device_id: true, device_state: true }},
     };
 }>;
 export function toTaskView(task: TaskWithDevice): TaskView {
@@ -29,6 +30,7 @@ export function toTaskView(task: TaskWithDevice): TaskView {
         creatorId: task.creator_id,
         ticketId: task.task_ticket?.ticket_id,
         deviceId: task.task_device?.device_id,
+        deviceState: task.task_device?.device_state as DeviceState,
         tag: task.tag as TaskTag,
         stage: task.stage as TaskStage,
         title: task.title,
