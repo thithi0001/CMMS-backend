@@ -142,11 +142,11 @@ export class EmployeesService {
     }
 
     async getHistory({ q, actor }: FindEmployeeMsg): Promise<Paginated<EmployeeView>> {
-        const { page = 1, limit = 20 } = q;
-        const canViewOtherEmployees = actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER;
-        const userId = canViewOtherEmployees ? q.userId ?? actor.sub : actor.sub;
+        const { page = 1, limit = 20, me = true } = q;
+        const canViewAll = (actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER);
+        const userId = me || !canViewAll ? actor.employeeId : q.userId;
         const where: Prisma.employeesWhereInput = {
-            user_id: userId
+            ...(userId && { user_id: userId }),
         };
 
         const [total, history] = await this.prisma.$transaction([
