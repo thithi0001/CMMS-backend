@@ -15,6 +15,7 @@ export interface ItemEventPayload {
 export interface RequireItemEventPayload {
     requireId: number;
     creatorId: number;
+    itemCode?: string;
     changedFields?: string[];
 }
 

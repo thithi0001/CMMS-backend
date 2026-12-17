@@ -49,7 +49,7 @@ export class HandoverDevicesEventsPublisher implements OnApplicationBootstrap {
     }
 
     confirmed(handover: HandoverDeviceView, actor: JwtPayload) {
-        this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.UPDATED, {
+        this.publish<HandoverDevicePayload>(HANDOVER_DEVICE_EVT.CONFIRMED, {
             handoverDeviceId: handover.id,
             deviceCode: handover.device.code,
             creatorId: handover.creatorId,

@@ -3,8 +3,6 @@ import { EventPattern, Payload } from "@nestjs/microservices";
 import { 
     EMPLOYEE_EVT,
     EmployeeEventPayload,
-    stripTimeFromAuditChanges,
-    AuditSeverity,
 } from '@app/shared';
 import type { AuditDetail, EventEnvelope } from '@app/shared';
 import { AuditsService } from "../../../modules/audits.service";
@@ -23,8 +21,8 @@ export class EmployeeEventsConsumer {
             module: 'employee',
             action: 'create',
             entityType: 'employees',
-            entityId: event.data.userId,
-            entityLabel: event.data.username,
+            entityId: event.data.employeeId,
+            entityLabel: event.data.fullName,
             summary: 'Tạo hồ sơ nhân viên mới',
         };
         await this.auditsService.create(event, auditSource);
@@ -34,11 +32,11 @@ export class EmployeeEventsConsumer {
     async onEmployeeEnded(@Payload() event: EventEnvelope<EmployeeEventPayload>) {
         const auditSource: AuditDetail = {
             module: 'employee',
-            action: 'create',
+            action: 'end',
             entityType: 'employees',
-            entityId: event.data.userId,
-            entityLabel: event.data.username,
-            summary: 'Đóng hồ sơ làm việc nhân viên',
+            entityId: event.data.employeeId,
+            entityLabel: event.data.fullName,
+            summary: 'Kết thúc quá trình làm việc của nhân viên',
         };
         await this.auditsService.create(event, auditSource);
     }

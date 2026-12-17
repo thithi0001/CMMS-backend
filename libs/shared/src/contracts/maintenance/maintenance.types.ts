@@ -1,3 +1,4 @@
+import { DeviceState } from "../device";
 import { Priority, TaskStage, TaskTag, AcceptanceStatus, ProposalStatus } from "./maintenance.enums";
 
 export interface TaskView {
@@ -5,6 +6,8 @@ export interface TaskView {
     creatorId: number;
     ticketId?: number;
     deviceId?: number;
+    // không cần hiển thị, chỉ là lưu lại trạng thái ban đầu trước khi bảo dưỡng của thiết bị
+    deviceState?: DeviceState; 
     tag: TaskTag;
     stage: TaskStage;
     title: string;

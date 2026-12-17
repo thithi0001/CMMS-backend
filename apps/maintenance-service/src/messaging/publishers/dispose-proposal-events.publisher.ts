@@ -47,7 +47,7 @@ export class DisposeProposalEventsPublisher implements OnApplicationBootstrap {
     }
     
     confirmed(d: DisposeProposalView, actor: JwtPayload) {
-        this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.UPDATED, {
+        this.publish<DisposeProposalEventPayload>(DISPOSE_PROPOSAL_EVT.CONFIRMED, {
             proposalId: d.id,
             creatorId: d.creatorId,
             taskId: d.taskId

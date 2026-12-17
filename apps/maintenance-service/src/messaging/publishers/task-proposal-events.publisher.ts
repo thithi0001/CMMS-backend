@@ -47,7 +47,7 @@ export class TaskProposalEventsPublisher implements OnApplicationBootstrap {
     }
 
     confirmed(t: TaskProposalView, actor: JwtPayload) {
-        this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.UPDATED, {
+        this.publish<TaskProposalEventPayload>(TASK_PROPOSAL_EVT.CONFIRMED, {
             proposalId: t.id,
             creatorId: t.creatorId,
             taskId: t.taskId

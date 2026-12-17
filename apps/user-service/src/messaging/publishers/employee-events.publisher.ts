@@ -38,8 +38,6 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
             roleCode: e.user.roleCode,
             department: e.department.name,
             position: e.position,
-            startDate: e.startDate,
-            endDate: e.endDate,
         }, actor);
     }
     
@@ -52,8 +50,6 @@ export class EmployeeEventsPublisher implements OnApplicationBootstrap {
             roleCode: e.user.roleCode,
             department: e.department.name,
             position: e.position,
-            startDate: e.startDate,
-            endDate: e.endDate,
         }, actor);
     }
 }

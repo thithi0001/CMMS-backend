@@ -33,7 +33,8 @@ export class RequireItemEventsPublisher implements OnApplicationBootstrap {
     created(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.CREATED, {
             requireId: r.id,
-            creatorId: r.creatorId
+            creatorId: r.creatorId,
+            itemCode: r.item?.code
         }, actor);
     }
 
@@ -41,6 +42,7 @@ export class RequireItemEventsPublisher implements OnApplicationBootstrap {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.UPDATED, {
             requireId: r.id,
             creatorId: r.creatorId,
+            itemCode: r.item?.code,
             changedFields
         }, actor);
     }
@@ -48,21 +50,24 @@ export class RequireItemEventsPublisher implements OnApplicationBootstrap {
     confirmed(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.CONFIRMED, {
             requireId: r.id,
-            creatorId: r.creatorId
+            creatorId: r.creatorId,
+            itemCode: r.item?.code
         }, actor);
     }
 
     fulfilled(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.FULFILLED, {
             requireId: r.id,
-            creatorId: r.creatorId
+            creatorId: r.creatorId,
+            itemCode: r.item?.code
         }, actor);
     }
 
     deleted(r: RequireItemView, actor: JwtPayload) {
         this.publish<RequireItemEventPayload>(REQUIRE_ITEM_EVT.DELETED, {
             requireId: r.id,
-            creatorId: r.creatorId
+            creatorId: r.creatorId,
+            itemCode: r.item?.code
         }, actor);
     }
 

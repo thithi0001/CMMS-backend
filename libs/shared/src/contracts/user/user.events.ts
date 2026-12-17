@@ -49,8 +49,6 @@ export interface EmployeeEventPayload {
     roleCode: Role;
     department: string;
     position: string;
-    startDate: string;
-    endDate?: string;
 }
 
 export interface ExpertiseEventPayload {

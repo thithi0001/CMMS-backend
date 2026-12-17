@@ -51,6 +51,7 @@ export class AcceptanceEventsPublisher implements OnApplicationBootstrap {
             acceptanceId: a.id,
             creatorId: a.creatorId,
             taskId: a.taskId,
+            status: a.status,
             changedFields
         }, actor);
     }
