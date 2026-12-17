@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { 
     AttachToTaskMsg,
+    DeviceState,
     TaskStage,
 } from '@app/shared';
 import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publisher';
@@ -21,7 +22,7 @@ export class TaskActionsService {
 
     private readonly taskInclude = {
         task_ticket: { select: { ticket_id: true }},
-        task_device: { select: { device_id: true }},
+        task_device: { select: { device_id: true, device_state: true }},
     } satisfies Prisma.tasksInclude;
 
     async attachTicket({ id, data, actor }: AttachToTaskMsg) {
@@ -95,13 +96,13 @@ export class TaskActionsService {
                 data: { id, ticket_id: data.attachmentId },
             });
             await tx.task_device.create({
-                data: { id, device_id: ticket.device_id },
+                data: { id, device_id: ticket.device_id, device_state: DeviceState.IN_USE },
             });
             
             return {
                 ...task,
                 task_ticket: { ticket_id: data.attachmentId },
-                task_device: { device_id: ticket.device_id },
+                task_device: { device_id: ticket.device_id, device_state: DeviceState.IN_USE },
             };
         });
 
@@ -111,7 +112,7 @@ export class TaskActionsService {
     }
 
     async attachDevice({ id, data, actor }: AttachToTaskMsg) {
-        await this.devices.findDeviceById(data.attachmentId);
+        const device = await this.devices.findDeviceById(data.attachmentId);
         
         const result = await this.prisma.$transaction(async tx => {
             await tx.$queryRaw`
@@ -141,8 +142,8 @@ export class TaskActionsService {
                 where: {
                     stage: { in: [TaskStage.TODO, TaskStage.IN_PROGRESS, TaskStage.DONE] },
                     OR: [
-                        { task_device: { device_id: data.attachmentId } },
-                        { task_ticket: { tickets: { device_id: data.attachmentId } } },
+                        { task_device: { device_id: data.attachmentId }},
+                        { task_ticket: { tickets: { device_id: data.attachmentId }}},
                     ],
                 },
                 select: { id: true },
@@ -156,7 +157,7 @@ export class TaskActionsService {
             
             return {
                 ...task,
-                task_device: { device_id: data.attachmentId },
+                task_device: { device_id: data.attachmentId, device_state: device.state },
             };
         });
 

@@ -11,6 +11,7 @@ import {
     DisposeProposalView,
     ProposalStatus,
     TaskStage,
+    DeviceState,
 } from '@app/shared';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -149,6 +150,10 @@ export class DisposeProposalsService {
             if (proposal.status !== ProposalStatus.PENDING)
                 throw new ForbiddenException('Proposal has already been confirmed');
 
+            // chuyển trạng thái thiết bị ban đầu về AWAITING_DISPOSED chờ 
+            await tx.task_device.update({
+                where: { id: proposal.task_id }, data: { device_state: DeviceState.AWAITING_DISPOSED },
+            });
             const task = await tx.tasks.findUnique({ 
                 where: { id: proposal.task_id }, 
                 select: { creator_id: true },

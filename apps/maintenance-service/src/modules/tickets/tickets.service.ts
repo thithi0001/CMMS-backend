@@ -113,7 +113,7 @@ export class TicketsService {
                 data: { newState: DeviceState.BROKEN },
                 actor,
             }
-            await this.devices.deviceBroken(msg);
+            await this.devices.changeDeviceState(msg);
             
             return tx.tickets.create({
                 data: {
