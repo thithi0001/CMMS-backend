@@ -31,6 +31,7 @@ export class ListDocumentsQueryDto {
 export class ListConversationsQueryDto {
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
+	@IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
 }
 
 export class AskDto {
@@ -38,6 +39,7 @@ export class AskDto {
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) conversationId?: number;
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) deviceId?: number;
 	@IsOptional() @Type(() => Number) @IsInt() @Min(1) ticketId?: number;
+	@IsOptional() @Type(() => Number) @IsInt() @Min(1) taskId?: number;
 }
 
 export class DiagnoseDto {

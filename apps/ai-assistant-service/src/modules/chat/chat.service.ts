@@ -17,6 +17,7 @@ interface RunParams {
     conversationId?: number;
     deviceId?: number;
     ticketId?: number;
+    taskId?: number;
     userId: number;
     actor: JwtPayload;
 }
@@ -92,6 +93,7 @@ export class ChatService {
             userId: params.userId,
             deviceId,
             ticketId,
+            taskId: params.taskId,
             question: params.question,
             answer,
             sources,

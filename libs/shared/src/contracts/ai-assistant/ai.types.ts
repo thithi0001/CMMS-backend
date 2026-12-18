@@ -50,6 +50,7 @@ export interface ConversationView {
 	title: string | null;
 	deviceId: number | null;
 	ticketId: number | null;
+	taskId: number | null;
 	createdAt: string;
 	updatedAt: string;
 }
