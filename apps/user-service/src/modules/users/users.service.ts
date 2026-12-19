@@ -7,7 +7,7 @@ import {
     CreateUserMsg, UpdateRoleMsg, UpdateUserMsg, SetUserActiveMsg,
     FindUserQueryDto, CreateUserDto,
     Paginated,
-    UserStats, UserView,
+    UserStatsSource, UserView,
     Role,
     buildAuditChanges,
     myParseDate,
@@ -261,20 +261,18 @@ export class UsersService {
     //     }
     // }
 
-    async stats(): Promise<UserStats> {
-        const [total, active, groups] = await Promise.all([
-            this.prisma.users.count(),
-            this.prisma.users.count({ where: { is_active: true }}),
-            this.prisma.users.groupBy({
-                by: ['role_id'],
-                _count: { _all: true },
+    async stats(): Promise<UserStatsSource> {
+        const [users, roles] = await Promise.all([
+            this.prisma.users.findMany({
+                select: {
+                    is_active: true,
+                    roles: { select: { code: true } },
+                },
+            }),
+            this.prisma.roles.findMany({
+                select: { code: true },
             }),
         ]);
-
-        return {
-            total, active,
-            byRole: Object.fromEntries(
-                groups.map((g) => [g.role_id, g._count._all])),
-        };
+        return { users, roles };
     }
 }
