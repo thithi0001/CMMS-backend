@@ -20,6 +20,13 @@ export interface TaskView {
     updatedAt?: string;
 }
 
+export interface TaskStatsSource {
+    tasks: Array<{
+        id: number;
+        stage: TaskStage;
+    }>;
+}
+
 export interface TicketView {
     id: number;
     creatorId: number;

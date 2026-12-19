@@ -17,7 +17,7 @@ import {
     GetDeviceStateHistoryMsg,
     DeviceState,
     DeviceStatsSource,
-    DeviceStatMsg,
+    DeviceStatsMsg,
 } from '@app/shared';
 import { FILE_PURPOSES, StorageService, UploadRejectedException } from '@app/storage';
 import { DeviceEventsPublisher } from '../../messaging/publishers/device-events.publisher';
@@ -367,7 +367,7 @@ export class DevicesService implements OnModuleDestroy {
         };
     }
 
-    async stats({ q, employeeId }: DeviceStatMsg): Promise<DeviceStatsSource> {
+    async stats({ q, employeeId }: DeviceStatsMsg): Promise<DeviceStatsSource> {
         const { from, to } = q;
         let deviceIds: number[] = [];
         if (employeeId) {

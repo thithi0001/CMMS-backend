@@ -1,4 +1,5 @@
 import { DeviceState } from '../device/device.enums';
+import { TaskStage } from '../maintenance';
 
 export interface ReportView<T> {
     from: string;
@@ -20,3 +21,6 @@ export interface DeviceStats {
     }>;
 }
 
+export interface TaskStats {
+    task: { total: number } & Record<TaskStage, number>;
+}

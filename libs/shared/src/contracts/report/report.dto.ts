@@ -36,3 +36,5 @@ export class ReportDeviceDto extends ReportQueryDto {
     @Max(10)
     topBrokenDevice?: number;
 }
+
+export class ReportTaskDto extends ReportQueryDto {}

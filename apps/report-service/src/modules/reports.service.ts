@@ -4,8 +4,11 @@ import {
     Injectable,
     ServiceUnavailableException,
 } from '@nestjs/common';
-import { DeviceState, Role, TimeFrame } from '@app/shared';
+import { DeviceState, Role, TaskStage, TimeFrame } from '@app/shared';
 import type {
+    TaskStats,
+    TaskStatsSource,
+    ReportTaskMsg,
     DeviceStats,
     DeviceStatsSource,
     ReportDeviceMsg,
@@ -15,12 +18,14 @@ import type {
 } from '@app/shared';
 import { UsersClient } from '../messaging/clients/user.client';
 import { DevicesClient } from '../messaging/clients/device.clients';
+import { MaintenanceClient } from '../messaging/clients/maintenance.clients';
 
 @Injectable()
 export class ReportsService {
     constructor(
         private readonly usersClient: UsersClient,
         private readonly devicesClient: DevicesClient,
+        private readonly maintenanceClient: MaintenanceClient,
     ) {}
 
     private resolveTimeFilter(q: ReportQueryDto) {
@@ -111,7 +116,7 @@ export class ReportsService {
 
     async getUserStats(): Promise<UserStats> {
         const source: UserStatsSource = await this.requestFromService(
-            'User', () => this.usersClient.userStatsSource(),
+            'User', () => this.usersClient.userStats(),
         );
 
         if (!source || !Array.isArray(source.users) || !Array.isArray(source.roles)) {
@@ -198,6 +203,37 @@ export class ReportsService {
             .slice(0, topLimit);
 
         return { device, topBrokenDevice };
+    }
+
+    async getTaskStats({ q, actor }: ReportTaskMsg): Promise<TaskStats> {
+        const { me } = q;
+        const canViewAll = actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER;
+        const employeeId = me || !canViewAll ? actor.employeeId : undefined;
+        const timeFilter = this.resolveTimeFilter(q);
+
+        const source: TaskStatsSource = await this.requestFromService(
+            'Maintenance', () => this.maintenanceClient.taskStats({ q: timeFilter, employeeId}),
+        );
+
+        if (!source || !Array.isArray(source.tasks)) {
+            throw new ServiceUnavailableException('Maintenance service returned no task statistics data');
+        }
+
+        const task: TaskStats['task'] = {
+            total: source.tasks.length,
+            [TaskStage.TODO]: 0,
+            [TaskStage.IN_PROGRESS]: 0,
+            [TaskStage.DONE]: 0,
+            [TaskStage.PASS]: 0,
+            [TaskStage.FAIL]: 0,
+            [TaskStage.CANCELLED]: 0,
+        };
+        
+        for (const item of source.tasks) {
+            task[item.stage] += 1;
+        }
+
+        return { task };
     }
 
     async getMaintenanceStats(msg: any) {

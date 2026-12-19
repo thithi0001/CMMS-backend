@@ -12,6 +12,7 @@ import {
     TaskStage,
     ChangeDeviceStateMsg,
     DeviceState,
+    TaskStatsMsg,
 } from '@app/shared';
 import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -154,6 +155,12 @@ export class TasksService {
             ...(q.tag && { tag: q.tag }),
             ...(q.stage && { stage: q.stage }),
             ...(Object.keys(dateFilter).length > 0 ? { scheduled_start_at: dateFilter } : {}),
+            // ...(Object.keys(dateFilter).length > 0 && {
+            //     AND: [{ OR: [
+            //         { scheduled_start_at: dateFilter },
+            //         { actual_start_at: dateFilter },
+            //     ]}],
+            // }),
         };
         
         const [total, items] = await this.prisma.$transaction([
@@ -478,10 +485,31 @@ export class TasksService {
         return this.changeStage(task.stage, { id, data, actor });
     }
 
-    async stats() {
-        // thống kê task theo giai đoạn: TaskStage
-        // admin thì được xem toàn bộ task
-        // manager chỉ được xem task mình đã tạo
-        // technician chỉ được xem task mình được phân công
+    async stats({ q, employeeId }: TaskStatsMsg) {
+        const { from, to } = q;
+        const where: Prisma.tasksWhereInput = {
+            ...(employeeId !== undefined && {
+                OR: [
+                    { creator_id: employeeId },
+                    { assignees: { some: { assignee_id: employeeId }}},
+                ],
+            }),
+        };
+        if (from || to) {
+            const startAt: { gte?: Date; lt?: Date } = {};
+            if (from) startAt.gte = new Date(`${from}T00:00:00.000Z`);
+            if (to) {
+                const toExclusive = new Date(`${to}T00:00:00.000Z`);
+                toExclusive.setUTCDate(toExclusive.getUTCDate() + 1);
+                startAt.lt = toExclusive;
+            }
+            where.scheduled_start_at = startAt;
+        }
+        
+        const tasks = await this.prisma.tasks.findMany({
+            where, select: { id: true, stage: true },
+        });
+        
+        return { tasks };
     }
 }

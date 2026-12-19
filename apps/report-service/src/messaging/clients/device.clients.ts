@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
 import { BUS_CLIENT, DEVICE_CMD, sendRpcRequest } from '@app/shared';
-import type { DeviceStatMsg, DeviceStatsSource } from '@app/shared';
+import type { DeviceStatsMsg, DeviceStatsSource } from '@app/shared';
 
 @Injectable()
 export class DevicesClient {
@@ -15,8 +15,8 @@ export class DevicesClient {
         this.timeoutMs = Number(config.get('RPC_TIMEOUT_MS', 10000));
     }
 
-    async deviceStats(msg: DeviceStatMsg): Promise<DeviceStatsSource> {
-        return sendRpcRequest<DeviceStatsSource, DeviceStatMsg>(
+    async deviceStats(msg: DeviceStatsMsg): Promise<DeviceStatsSource> {
+        return sendRpcRequest<DeviceStatsSource, DeviceStatsMsg>(
             this.client,
             DEVICE_CMD.STATS,
             msg,

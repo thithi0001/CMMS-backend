@@ -1,11 +1,14 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import type { 
-    DeviceStats, JwtPayload, 
-    ReportDeviceMsg, UserStats 
+    TaskStats, ReportTaskMsg, 
+    DeviceStats, ReportDeviceMsg, 
+    UserStats, 
+    JwtPayload,
 } from "@app/shared";
 import { 
     REPORT_CMD, Role, 
     ReportDeviceDto, 
+    ReportTaskDto, 
 } from "@app/shared";
 import { BusService } from "../../bus/bus.service";
 import { Roles } from "../../common/decorators/roles.decorator";
@@ -35,10 +38,15 @@ export class ReportsController {
         );
     }
 
-    @Get('maintenance/stats/tasks')
+    @Get('tasks/stats')
     taskStats(
-        
+        @Query() q: ReportTaskDto,
+        @CurrentUser() actor: JwtPayload,
     ) {
-        return;
+        return this.bus.send<TaskStats, ReportTaskMsg>(
+            REPORT_CMD.TASK_STATS, {
+                q, actor
+            }
+        );
     }
 }

@@ -4,6 +4,7 @@ import { ClientsModule } from '@nestjs/microservices';
 import { BUS_CLIENT, busClientOptions } from '@app/shared';
 import { UsersClient } from './clients/user.client';
 import { DevicesClient } from './clients/device.clients';
+import { MaintenanceClient } from './clients/maintenance.clients';
 
 @Global()
 @Module({
@@ -18,9 +19,11 @@ import { DevicesClient } from './clients/device.clients';
     providers: [
         UsersClient,
         DevicesClient,
+        MaintenanceClient,
     ],
     exports: [
         UsersClient,
         DevicesClient,
+        MaintenanceClient,
     ],
 }) export class MessagingModule {}

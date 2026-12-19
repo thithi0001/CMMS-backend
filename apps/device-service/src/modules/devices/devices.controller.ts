@@ -9,7 +9,7 @@ import type {
     RemoveDeviceImageMsg,
     RequestDeviceImageUploadMsg,
     UpdateDeviceMsg,
-    DeviceStatMsg,
+    DeviceStatsMsg,
 } from '@app/shared';
 import { DevicesService } from "./devices.service";
 
@@ -48,7 +48,7 @@ export class DevicesController {
     }
 
     @MessagePattern(DEVICE_CMD.STATS)
-    stats(@Payload() msg: DeviceStatMsg) {
+    stats(@Payload() msg: DeviceStatsMsg) {
         return this.devices.stats(msg);
     }
 

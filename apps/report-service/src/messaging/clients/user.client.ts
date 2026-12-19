@@ -15,7 +15,7 @@ export class UsersClient {
         this.timeoutMs = Number(config.get('RPC_TIMEOUT_MS', 10000));
     }
 
-    async userStatsSource(): Promise<UserStatsSource> {
+    async userStats(): Promise<UserStatsSource> {
         return sendRpcRequest<UserStatsSource, Record<string, never>>(
             this.client, 
             USER_CMD.STATS,

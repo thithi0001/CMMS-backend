@@ -8,6 +8,7 @@ import type {
     FindTaskMsg,
     AttachToTaskMsg,
     FindDeviceHistoryMsg,
+    TaskStatsMsg,
 } from '@app/shared';
 import { TasksService } from "./tasks.service";
 import { TaskActionsService } from "./task-actions.service";
@@ -85,8 +86,8 @@ export class TasksController {
     }
 
     @MessagePattern(TASK_CMD.STATS)
-    stats() {
-        return this.tasks.stats();
+    stats(@Payload() msg: TaskStatsMsg) {
+        return this.tasks.stats(msg);
     }
 
 }
