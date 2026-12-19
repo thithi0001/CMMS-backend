@@ -47,6 +47,7 @@ export class ConversationsService {
 		userId: number;
 		deviceId?: number;
 		ticketId?: number;
+		taskId?: number;
 		question: string;
 		answer: string;
 		sources: AiSource[];
@@ -61,6 +62,7 @@ export class ConversationsService {
 							title: params.question.slice(0, 80),
 							device_id: params.deviceId,
 							ticket_id: params.ticketId,
+							task_id: params.taskId,
 						},
 					})
 				).id;
@@ -90,6 +92,12 @@ export class ConversationsService {
 					},
 				],
 			});
+			if (params.conversationId && params.taskId !== undefined) {
+				await transaction.conversations.updateMany({
+					where: { id, task_id: null },
+					data: { task_id: params.taskId },
+				});
+			}
 			await transaction.conversations.update({
 				where: { id },
 				data: { updated_at: new Date() },
@@ -101,7 +109,10 @@ export class ConversationsService {
 	async list({ query, actor }: ListConversationsMsg): Promise<Paginated<ConversationView>> {
 		const page = query.page ?? 1;
 		const limit = query.limit ?? 20;
-		const where = { user_id: actor.sub };
+		const where = {
+			user_id: actor.sub,
+			...(query.taskId === undefined ? {} : { task_id: query.taskId }),
+		};
 		const [conversations, total] = await this.prisma.$transaction([
 			this.prisma.conversations.findMany({
 				where,
@@ -117,6 +128,7 @@ export class ConversationsService {
 				title: conversation.title,
 				deviceId: conversation.device_id,
 				ticketId: conversation.ticket_id,
+				taskId: conversation.task_id,
 				createdAt: conversation.created_at.toISOString(),
 				updatedAt: conversation.updated_at.toISOString(),
 			})),
@@ -137,6 +149,7 @@ export class ConversationsService {
 			title: conversation.title,
 			deviceId: conversation.device_id,
 			ticketId: conversation.ticket_id,
+			taskId: conversation.task_id,
 			createdAt: conversation.created_at.toISOString(),
 			updatedAt: conversation.updated_at.toISOString(),
 			messages: conversation.messages.map<MessageView>((message) => ({
