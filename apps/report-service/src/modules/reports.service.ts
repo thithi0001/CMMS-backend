@@ -30,17 +30,15 @@ export class ReportsService {
         }
 
         if (q.from || q.to) {
-            if (q.from && q.to && q.from > q.to) {
+            if (q.from && q.to && q.from > q.to) 
                 throw new BadRequestException('from must not be later than to');
-            }
             return { from: q.from, to: q.to };
         }
 
         const now = new Date();
         const year = q.years ?? now.getFullYear();
         const timeFrame = q.timeFrame ?? TimeFrame.MONTH;
-        let start: Date;
-        let end: Date;
+        let start: Date, end: Date;
 
         switch (timeFrame) {
             case TimeFrame.DAY:
@@ -97,10 +95,7 @@ export class ReportsService {
         // T00:00:00.000Z
     }
 
-    private async requestFromService<T>(
-        serviceName: string,
-        request: () => Promise<T>,
-    ): Promise<T> {
+    private async requestFromService<T>(serviceName: string, request: () => Promise<T>): Promise<T> {
         try {
             return await request();
         } catch (error) {
@@ -130,18 +125,18 @@ export class ReportsService {
         };
 
         for (const role of source.roles) {
-            const roleName = role.code;
-            stats.user[roleName] = 0;
-            stats.active[roleName] = 0;
-            stats.inactive[roleName] = 0;
+            const roleCode = role.code;
+            stats.user[roleCode] = 0;
+            stats.active[roleCode] = 0;
+            stats.inactive[roleCode] = 0;
         }
 
         for (const user of source.users) {
-            const roleName = user.roles.code;
-            stats.user[roleName] = (stats.user[roleName] ?? 0) + 1;
+            const roleCode = user.roles.code;
+            stats.user[roleCode] = (stats.user[roleCode] ?? 0) + 1;
             const statusStats = user.is_active ? stats.active : stats.inactive;
             statusStats.total += 1;
-            statusStats[roleName] = (statusStats[roleName] ?? 0) + 1;
+            statusStats[roleCode] = (statusStats[roleCode] ?? 0) + 1;
         }
 
         return stats;

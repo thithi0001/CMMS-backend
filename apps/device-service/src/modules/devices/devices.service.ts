@@ -398,12 +398,10 @@ export class DevicesService implements OnModuleDestroy {
 
         const [devices, brokenTransitions] = await Promise.all([
             this.prisma.devices.findMany({
-                where: deviceWhere,
-                select: { id: true, code: true, state: true },
+                where: deviceWhere, select: { id: true, code: true, state: true },
             }),
             this.prisma.device_activity_histories.findMany({
-                where: historyWhere,
-                select: { device_id: true },
+                where: historyWhere, select: { device_id: true },
             }),
         ]);
 
