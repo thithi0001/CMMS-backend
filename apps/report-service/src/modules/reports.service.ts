@@ -234,16 +234,41 @@ export class ReportsService {
     async getTicketStats({ q }: ReportTicketMsg): Promise<TicketStats> {
         const timeFilter = this.resolveTimeFilter(q);
         const source: TicketStatsSource = await this.requestFromService(
-            'Maintenance', () => this.maintenanceClient.ticketStats({ q }),
+            'Maintenance', () => this.maintenanceClient.ticketStats({ q: timeFilter }),
         );
 
         if (!source || !Array.isArray(source.tickets)) {
             throw new ServiceUnavailableException('Maintenance service returned no ticket statistics data');
         }
 
-        
-        
-        return {  };
+        const emptyRow = (): TicketStats['ticket']['total'] => ({
+            total: 0,
+            low: 0,
+            medium: 0,
+            high: 0,
+        });
+        const ticket: TicketStats['ticket'] = {
+            total: emptyRow(),
+            confirmed: emptyRow(),
+            resolved: emptyRow(),
+        };
+
+        for (const item of source.tickets) {
+            ticket.total.total += 1;
+            ticket.total[item.priority] += 1;
+
+            if (item.is_confirmed) {
+                ticket.confirmed.total += 1;
+                ticket.confirmed[item.priority] += 1;
+            }
+
+            if (item.is_resolved) {
+                ticket.resolved.total += 1;
+                ticket.resolved[item.priority] += 1;
+            }
+        }
+
+        return { ticket };
     }
 
     async getInventoryStats(msg: any) {

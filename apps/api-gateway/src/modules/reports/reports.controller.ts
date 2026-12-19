@@ -3,7 +3,6 @@ import type {
     TicketStats, ReportTicketMsg, 
     TaskStats, ReportTaskMsg, 
     DeviceStats, ReportDeviceMsg, 
-    StatsQueryMsg, 
     UserStats, 
     JwtPayload,
 } from "@app/shared";
@@ -57,7 +56,7 @@ export class ReportsController {
     ticketStats(
         @Query() q: ReportTicketDto,
     ) {
-        return this.bus.send<TaskStats, ReportTicketMsg>(
+        return this.bus.send<TicketStats, ReportTicketMsg>(
             REPORT_CMD.TICKET_STATS, { q }
         );
     }

@@ -1,5 +1,5 @@
 import { DeviceState } from '../device/device.enums';
-import { TaskStage } from '../maintenance';
+import type { Priority, TaskStage } from '../maintenance';
 
 export interface ReportView<T> {
     from: string;
@@ -25,6 +25,12 @@ export interface TaskStats {
     task: { total: number } & Record<TaskStage, number>;
 }
 
+export type TicketStatsRow = { total: number } & Record<Priority, number>;
+
 export interface TicketStats {
-    // ticket: { total: number } & Record<string, number>;
+    ticket: {
+        total: TicketStatsRow;
+        confirmed: TicketStatsRow;
+        resolved: TicketStatsRow;
+    };
 }
