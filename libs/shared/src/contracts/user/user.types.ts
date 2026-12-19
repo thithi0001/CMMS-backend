@@ -30,10 +30,16 @@ export interface RefreshTokenResult {
     refreshToken: string;
 }
 
-export interface UserStats {
-    total: number;
-    active: number;
-    byRole: Record<number, number>;
+export interface UserStatsSource {
+    users: Array<{
+        is_active: boolean;
+        roles: {
+            code: string;
+        };
+    }>;
+    roles: Array<{
+        code: string;
+    }>;
 }
 
 export interface DepartmentView {
