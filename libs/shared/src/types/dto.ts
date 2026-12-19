@@ -4,7 +4,29 @@ import {
     IsBoolean
 } from "class-validator";
 
-export class FindQueryDto {
+export class DateRangeQueryDto {
+    @IsOptional()
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+        message: 'from phải có định dạng YYYY-MM-DD',
+    })
+    @IsDateString(
+        { strict: true },
+        { message: 'from không phải ngày hợp lệ' },
+    )
+    from?: string;
+
+    @IsOptional()
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+        message: 'to phải có định dạng YYYY-MM-DD',
+    })
+    @IsDateString(
+        { strict: true },
+        { message: 'to không phải ngày hợp lệ' },
+    )
+    to?: string;
+}
+
+export class FindQueryDto extends DateRangeQueryDto {
     @IsOptional()
     @Type(() => Number)
     @IsInt()
@@ -35,26 +57,6 @@ export class FindQueryDto {
     me?: boolean;
     
     @IsOptional() @IsString() search?: string;
-
-        @IsOptional()
-    @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-        message: 'from phải có định dạng YYYY-MM-DD',
-    })
-    @IsDateString(
-        { strict: true },
-        { message: 'from không phải ngày hợp lệ' },
-    )
-    from?: string;
-
-    @IsOptional()
-    @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-        message: 'to phải có định dạng YYYY-MM-DD',
-    })
-    @IsDateString(
-        { strict: true },
-        { message: 'to không phải ngày hợp lệ' },
-    )
-    to?: string;
 
     @IsOptional()
     @Matches(/^\d{1,16}(?:\.\d{1,2})?$/, {

@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:3000/api
+@username = 
+@password = 
+@accessToken = {{login.response.body.$.data.accessToken}}
+@refreshToken = {{login.response.body.$.data.refreshToken}}
+
+### API health check
+GET {{baseUrl}}/
+
+### Auth: login (public)
+# Run this request first to obtain tokens for the requests below.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Reports: get user stats 
+GET {{baseUrl}}/reports/users/stats
+Authorization: Bearer {{accessToken}}
+
+#### Reports: get device stats
+GET {{baseUrl}}/reports/devices/stats
+Authorization: Bearer {{accessToken}}
+
+### Reports: get maintenance stats
+### Tasks: get task stats
+GET {{baseUrl}}/reports/tasks/stats
+Authorization: Bearer {{accessToken}}
+
+### Tickets: get ticket stats
+GET {{baseUrl}}/reports/tickets/stats
+Authorization: Bearer {{accessToken}}

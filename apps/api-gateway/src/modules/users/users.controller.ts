@@ -117,5 +117,5 @@ export class UsersController {
         );
     }
 
-    // thiếu stats, forget-password
+    // thiếu forget-password
 }
