@@ -96,3 +96,8 @@ Authorization: Bearer {{accessToken}}
 ### Employees: list
 GET {{baseUrl}}/employees?limit=10
 Authorization: Bearer {{accessToken}}
+
+
+### Audits: list
+GET {{baseUrl}}/audits?page=1&limit=100
+Authorization: Bearer {{accessToken}}
