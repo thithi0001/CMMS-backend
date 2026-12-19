@@ -1,5 +1,6 @@
 import { DownloadUrl, UploadTicket } from "../storage";
 import { DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType } from "./device.enums";
+import type { DateRangeQueryDto } from "../../types/dto";
 
 export type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
 export type JsonObject = { [key: string]: JsonValue | undefined };
@@ -65,6 +66,17 @@ export interface DeviceHistoryView {
     oldState: DeviceState;
     newState: DeviceState;
     createdAt: string;
+}
+
+export interface DeviceStatsSource {
+    devices: Array<{
+        id: number;
+        code: string;
+        state: DeviceState;
+    }>;
+    brokenTransitions: Array<{
+        device_id: number;
+    }>;
 }
 
 export interface AssignDeviceView {
