@@ -4,9 +4,10 @@ export * from './messaging/event-envelope';
 export * from './messaging/rpc-request';
 export * from './exceptions/rpc-error.filter';
 export * from './types';
-export * from './ultilies';
+export * from './utilities';
 
 export * from './contracts/user';
+export * from './contracts/report';
 export * from './contracts/device';
 export * from './contracts/maintenance';
 export * from './contracts/inventory';
