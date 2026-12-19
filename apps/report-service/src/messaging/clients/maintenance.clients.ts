@@ -2,7 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
 import { BUS_CLIENT, sendRpcRequest, TASK_CMD, TICKET_CMD } from '@app/shared';
-import type { TaskStatsMsg, TaskStatsSource } from '@app/shared';
+import type { 
+    TaskStatsMsg, TaskStatsSource, 
+    TicketStatsMsg, TicketStatsSource, 
+} from '@app/shared';
 
 @Injectable()
 export class MaintenanceClient {
@@ -23,6 +26,16 @@ export class MaintenanceClient {
             this.timeoutMs
         );
     }
+
+    async ticketStats(msg: TicketStatsMsg): Promise<TicketStatsSource> {
+        return sendRpcRequest<TicketStatsSource, TicketStatsMsg>(
+            this.client, 
+            TICKET_CMD.STATS,
+            msg,
+            this.timeoutMs
+        );
+    }
+
 
 
 }

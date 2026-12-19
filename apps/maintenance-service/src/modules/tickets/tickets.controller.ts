@@ -9,6 +9,7 @@ import type {
     TicketActionMsg,
     ConfirmTicketMsg,
     UpdateTicketMsg,
+    TicketStatsMsg,
 } from '@app/shared';
 import { TicketsService } from "./tickets.service";
 
@@ -56,9 +57,9 @@ export class TicketsController {
         return this.tickets.findHistoryByDevice(msg);
     }
     
-    // @MessagePattern(TICKET_CMD.STATS)
-    // stats(@Payload() msg: ) {
-    //     return this.tickets.stats(msg);
-    // }
+    @MessagePattern(TICKET_CMD.STATS)
+    stats(@Payload() msg: TicketStatsMsg) {
+        return this.tickets.stats(msg);
+    }
     
 }

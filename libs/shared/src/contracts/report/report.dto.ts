@@ -38,3 +38,4 @@ export class ReportDeviceDto extends ReportQueryDto {
 }
 
 export class ReportTaskDto extends ReportQueryDto {}
+export class ReportTicketDto extends ReportQueryDto {}

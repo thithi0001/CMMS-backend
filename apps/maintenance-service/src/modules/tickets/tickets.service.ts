@@ -11,7 +11,9 @@ import {
     TaskStage,
     FindDeviceHistoryMsg,
     ChangeDeviceStateMsg,
-    DeviceState
+    DeviceState,
+    TicketStatsMsg,
+    TicketStatsSource
 } from '@app/shared';
 import { TicketEventsPublisher } from '../../messaging/publishers/tickets-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -249,8 +251,31 @@ export class TicketsService {
         return view;
     }
 
-    async stats() {
+    async stats({ q }: TicketStatsMsg): Promise<TicketStatsSource> {
+        const { from, to } = q;
+        const where: Prisma.ticketsWhereInput = {};
+        if (from || to) {
+            const createdAt: { gte?: Date; lt?: Date } = {};
+            if (from) createdAt.gte = new Date(`${from}T00:00:00.000Z`);
+            if (to) {
+                const toExclusive = new Date(`${to}T00:00:00.000Z`);
+                toExclusive.setUTCDate(toExclusive.getUTCDate() + 1);
+                createdAt.lt = toExclusive;
+            }
+            where.created_at = createdAt;
+        }
 
+        const tickets = await this.prisma.tickets.findMany({
+            where, 
+            select: { 
+                id: true, 
+                priority: true, 
+                is_confirmed: true, 
+                is_resolved: true, 
+            },
+        });
+
+        return { tickets };
     }
 
 }

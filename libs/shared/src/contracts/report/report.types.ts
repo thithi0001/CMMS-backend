@@ -24,3 +24,7 @@ export interface DeviceStats {
 export interface TaskStats {
     task: { total: number } & Record<TaskStage, number>;
 }
+
+export interface TicketStats {
+    // ticket: { total: number } & Record<string, number>;
+}

@@ -13,6 +13,7 @@ import {
     ChangeDeviceStateMsg,
     DeviceState,
     TaskStatsMsg,
+    TaskStatsSource,
 } from '@app/shared';
 import { TaskEventsPublisher } from '../../messaging/publishers/task-events.publisher';
 import { Prisma } from '../../prisma/generated/client';
@@ -485,7 +486,7 @@ export class TasksService {
         return this.changeStage(task.stage, { id, data, actor });
     }
 
-    async stats({ q, employeeId }: TaskStatsMsg) {
+    async stats({ q, employeeId }: TaskStatsMsg): Promise<TaskStatsSource> {
         const { from, to } = q;
         const where: Prisma.tasksWhereInput = {
             ...(employeeId !== undefined && {

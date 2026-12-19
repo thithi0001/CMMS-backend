@@ -6,15 +6,10 @@ import {
 } from '@nestjs/common';
 import { DeviceState, Role, TaskStage, TimeFrame } from '@app/shared';
 import type {
-    TaskStats,
-    TaskStatsSource,
-    ReportTaskMsg,
-    DeviceStats,
-    DeviceStatsSource,
-    ReportDeviceMsg,
-    ReportQueryDto,
-    UserStats,
-    UserStatsSource,
+    TicketStats, TicketStatsSource, ReportTicketMsg, 
+    TaskStats, TaskStatsSource, ReportTaskMsg,
+    DeviceStats, DeviceStatsSource, ReportDeviceMsg,
+    UserStats, UserStatsSource, ReportQueryDto,
 } from '@app/shared';
 import { UsersClient } from '../messaging/clients/user.client';
 import { DevicesClient } from '../messaging/clients/device.clients';
@@ -212,7 +207,7 @@ export class ReportsService {
         const timeFilter = this.resolveTimeFilter(q);
 
         const source: TaskStatsSource = await this.requestFromService(
-            'Maintenance', () => this.maintenanceClient.taskStats({ q: timeFilter, employeeId}),
+            'Maintenance', () => this.maintenanceClient.taskStats({ q: timeFilter, employeeId }),
         );
 
         if (!source || !Array.isArray(source.tasks)) {
@@ -236,9 +231,19 @@ export class ReportsService {
         return { task };
     }
 
-    async getMaintenanceStats(msg: any) {
-        // Implement logic to get maintenance stats
-        // get task, ticket, .....
+    async getTicketStats({ q }: ReportTicketMsg): Promise<TicketStats> {
+        const timeFilter = this.resolveTimeFilter(q);
+        const source: TicketStatsSource = await this.requestFromService(
+            'Maintenance', () => this.maintenanceClient.ticketStats({ q }),
+        );
+
+        if (!source || !Array.isArray(source.tickets)) {
+            throw new ServiceUnavailableException('Maintenance service returned no ticket statistics data');
+        }
+
+        
+        
+        return {  };
     }
 
     async getInventoryStats(msg: any) {

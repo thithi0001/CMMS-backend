@@ -41,6 +41,15 @@ export interface TicketView {
     updatedAt?: string;
 }
 
+export interface TicketStatsSource {
+    tickets: Array<{
+        id: number;
+        priority: Priority;
+        is_confirmed: boolean;
+        is_resolved: boolean;
+    }>;
+}
+
 export interface TaskProposalView {
     id: number;
     creatorId: number;
