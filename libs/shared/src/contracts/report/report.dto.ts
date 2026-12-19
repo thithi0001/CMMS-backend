@@ -4,8 +4,9 @@ import {
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
     Matches, Max, MaxLength, Min, MinLength
 } from 'class-validator';
-import { FindQueryDto } from '@app/shared/types/dto';
+import { DateRangeQueryDto, FindQueryDto } from '@app/shared/types/dto';
 import { TimeFrame } from './report.enums';
+import { Role } from '@app/shared/types';
 
 export class ReportQueryDto extends FindQueryDto {
     // from, to, me

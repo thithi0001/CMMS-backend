@@ -4,7 +4,7 @@ import {
     Injectable,
     ServiceUnavailableException,
 } from '@nestjs/common';
-import { DeviceState, TimeFrame } from '@app/shared';
+import { DeviceState, Role, TimeFrame } from '@app/shared';
 import type {
     DeviceStats,
     DeviceStatsSource,
@@ -148,11 +148,14 @@ export class ReportsService {
     }
 
     async getDeviceStats({ q, actor }: ReportDeviceMsg): Promise<DeviceStats> {
+        const { me } = q;
+        const canViewAll = actor.roleCode === Role.ADMIN || actor.roleCode === Role.MANAGER;
+        const employeeId = me || !canViewAll ? actor.employeeId : undefined;
         const timeFilter = this.resolveTimeFilter(q);
         const topLimit = q.topBrokenDevice ?? 5;
 
         const source: DeviceStatsSource = await this.requestFromService(
-            'Device', () => this.devicesClient.deviceStats(timeFilter),
+            'Device', () => this.devicesClient.deviceStats({ q: timeFilter, employeeId}),
         );
 
         if (!source || !Array.isArray(source.devices) || !Array.isArray(source.brokenTransitions)) {

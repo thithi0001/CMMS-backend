@@ -15,6 +15,9 @@ import {
     DeviceImageView,
     RemoveDeviceImageMsg,
     GetDeviceStateHistoryMsg,
+    DeviceState,
+    DeviceStatsSource,
+    DeviceStatMsg,
 } from '@app/shared';
 import { FILE_PURPOSES, StorageService, UploadRejectedException } from '@app/storage';
 import { DeviceEventsPublisher } from '../../messaging/publishers/device-events.publisher';
@@ -362,6 +365,49 @@ export class DevicesService implements OnModuleDestroy {
             items: history.map(toDeviceHistoryView),
             total, page, limit
         };
+    }
+
+    async stats({ q, employeeId }: DeviceStatMsg): Promise<DeviceStatsSource> {
+        const { from, to } = q;
+        let deviceIds: number[] = [];
+        if (employeeId) {
+            const result = await this.prisma.device_employee.findMany({
+                where: { employee_id: employeeId, is_returned: false },
+                select: { device_id: true },
+            });
+            deviceIds = result.map(i => i.device_id);
+        }
+
+        const deviceWhere: Prisma.devicesWhereInput = {
+            ...(deviceIds.length > 0 && { id: { in: deviceIds }}),
+        };
+        const historyWhere: Prisma.device_activity_historiesWhereInput = {
+            new_state: DeviceState.BROKEN,
+            ...(deviceIds.length > 0 && { device_id: { in: deviceIds }}),
+        };
+        if (from || to) {
+            const createdAt: { gte?: Date; lt?: Date } = {};
+            if (from) createdAt.gte = new Date(`${from}T00:00:00.000Z`);
+            if (to) {
+                const toExclusive = new Date(`${to}T00:00:00.000Z`);
+                toExclusive.setUTCDate(toExclusive.getUTCDate() + 1);
+                createdAt.lt = toExclusive;
+            }
+            historyWhere.created_at = createdAt;
+        }
+
+        const [devices, brokenTransitions] = await Promise.all([
+            this.prisma.devices.findMany({
+                where: deviceWhere,
+                select: { id: true, code: true, state: true },
+            }),
+            this.prisma.device_activity_histories.findMany({
+                where: historyWhere,
+                select: { device_id: true },
+            }),
+        ]);
+
+        return { devices, brokenTransitions };
     }
 
     async requestImageUpload({ id, dto, actor }: RequestDeviceImageUploadMsg): Promise<DeviceImageUploadTicket> {

@@ -23,7 +23,7 @@ GET {{baseUrl}}/reports/users/stats
 Authorization: Bearer {{accessToken}}
 
 #### Reports: get device stats
-GET {{baseUrl}}/reports/devices/stats
+GET {{baseUrl}}/reports/devices/stats?topBrokenDevice=3&me=true
 Authorization: Bearer {{accessToken}}
 
 ### Reports: get maintenance stats

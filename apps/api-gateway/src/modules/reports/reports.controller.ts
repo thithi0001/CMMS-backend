@@ -4,9 +4,8 @@ import type {
     ReportDeviceMsg, UserStats 
 } from "@app/shared";
 import { 
-    REPORT_CMD, 
+    REPORT_CMD, Role, 
     ReportDeviceDto, 
-    Role 
 } from "@app/shared";
 import { BusService } from "../../bus/bus.service";
 import { Roles } from "../../common/decorators/roles.decorator";
@@ -34,5 +33,12 @@ export class ReportsController {
                 q, actor
             }
         );
+    }
+
+    @Get('maintenance/stats/tasks')
+    taskStats(
+        
+    ) {
+        return;
     }
 }

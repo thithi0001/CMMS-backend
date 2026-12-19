@@ -26,7 +26,6 @@ import {
     ConfirmHandoverDeviceDto,
     ConfirmRetrieveDeviceDto,
 } from './device.dto';
-import { DeviceState } from "./device.enums";
 import { RequestUploadDto } from "../storage";
 
 // === CATEGORIES ===
