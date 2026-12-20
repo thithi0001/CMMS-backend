@@ -40,6 +40,7 @@ export class ReportsController {
         );
     }
 
+    @Roles(Role.ADMIN, Role.MANAGER, Role.TECHNICIAN)
     @Get('tasks/stats')
     taskStats(
         @Query() q: ReportTaskDto,
