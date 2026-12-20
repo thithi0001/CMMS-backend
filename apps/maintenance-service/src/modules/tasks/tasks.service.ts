@@ -219,7 +219,6 @@ export class TasksService {
                 WHERE id = ${id}
                 FOR UPDATE
             `;
-            
             const task = await tx.tasks.findUnique({
                 where: { id }, include: this.taskInclude,
             });
@@ -233,6 +232,8 @@ export class TasksService {
                 : myParseDate(data.scheduledEndAt, 'scheduled end at');
             if (start && end && start.getTime() >= end.getTime())
                 throw new ConflictException('End must be later than Start');
+            if (task.stage !== TaskStage.TODO && task.stage !== TaskStage.CANCELLED) 
+                throw new ForbiddenException('Forbid to update this task');
 
             const patch: Prisma.tasksUpdateInput = {
                 title: data.title,
