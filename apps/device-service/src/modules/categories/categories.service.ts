@@ -49,8 +49,8 @@ export class CategoriesService {
                 description: dto.description,
                 interval_value: dto.intervalValue,
                 interval_unit: dto.intervalUnit,
-                depreciation_period_min_months: min,
-                depreciation_period_max_months: max,
+                min_allocation_period_months: min,
+                max_allocation_period_months: max,
             },
         });
         const view = toCategoryView(category);
@@ -110,8 +110,8 @@ export class CategoriesService {
             const category = await tx.categories.findUnique({ where: { id }});
             if (!category) throw new NotFoundException('Category not found');
 
-            const min = data.depreciationPeriodMinMonths? data.depreciationPeriodMinMonths : category.depreciation_period_min_months;
-            const max = data.depreciationPeriodMaxMonths? data.depreciationPeriodMaxMonths : category.depreciation_period_max_months;
+            const min = data.depreciationPeriodMinMonths? data.depreciationPeriodMinMonths : category.min_allocation_period_months;
+            const max = data.depreciationPeriodMaxMonths? data.depreciationPeriodMaxMonths : category.max_allocation_period_months;
             if (max && min && max < min) {
                 throw new ConflictException(
                     'The maximum depreciation period value must be greater than the minimum depreciation period value');
@@ -127,14 +127,14 @@ export class CategoriesService {
             //         throw new ConflictException('Category code already exists');
             // }
             
-            const patch = {
+            const patch: Prisma.categoriesUpdateInput = {
                 name: data.name,
                 // code: data.code,
                 description: data.description,
                 interval_value: data.intervalValue,
                 interval_unit: data.intervalUnit,
-                depreciation_period_min_months: min,
-                depreciation_period_max_months: max,
+                min_allocation_period_months: min,
+                max_allocation_period_months: max,
             };
             const changedFields = Object.entries(patch)
                 .filter(([,v]) => v !== undefined)

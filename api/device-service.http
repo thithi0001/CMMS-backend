@@ -113,6 +113,11 @@ Content-Type: application/json
   "newState": "awaiting_disposed"
 }
 
+### Devices: calculate remain value
+POST {{baseUrl}}/devices/{{deviceId}}/calculate
+Authorization: Bearer {{accessToken}}
+
+
 ### Devices: request image upload URL
 # @name requestDeviceImage
 POST {{baseUrl}}/devices/{{deviceId}}/images/upload-url

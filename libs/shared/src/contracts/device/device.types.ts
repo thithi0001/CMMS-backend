@@ -1,6 +1,5 @@
 import { DownloadUrl, UploadTicket } from "../storage";
-import { DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType } from "./device.enums";
-import type { DateRangeQueryDto } from "../../types/dto";
+import { DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType, AssetType } from "./device.enums";
 
 export type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
 export type JsonObject = { [key: string]: JsonValue | undefined };
@@ -12,8 +11,6 @@ export interface CategoryView {
     description?: string;
     intervalValue?: number;
     intervalUnit?: IntervalUnit;
-    depreciationPeriodMinMonths?: number;
-    depreciationPeriodMaxMonths?: number;
     isActive: boolean;
     createdAt?: string;
     updatedAt?: string;
@@ -52,6 +49,8 @@ export interface DeviceView {
     purchaseDate?: string;
     purchasePrice?: string;
     originalCost?: string;
+    bookValue?: string;
+    assetType: AssetType;
     specifications?: JsonValue;
     installLocation?: string;
     state: DeviceState;

@@ -8,9 +8,11 @@ import {
     HandoverDeviceView,
     RetrieveDeviceView,
     DeviceSourceView,
-    DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType
+    DeviceState, IntervalUnit, DeviceSourceType, RequestStatus, HandoverType,
+    AssetType,
+    monthsDiffExact
 } from "@app/shared";
-import type { 
+import { 
     categories, Prisma, sources, device_activity_histories,
 } from '../prisma/generated/client';
 
@@ -22,8 +24,6 @@ export function toCategoryView(category: categories): CategoryView {
         description: category.description || "",
         intervalValue: category.interval_value || undefined,
         intervalUnit: category.interval_unit as IntervalUnit,
-        depreciationPeriodMinMonths: category.depreciation_period_min_months || undefined,
-        depreciationPeriodMaxMonths: category.depreciation_period_max_months || undefined,
         isActive: category.is_active,
         createdAt: category.created_at?.toISOString(),
         updatedAt: category.updated_at?.toISOString(),
@@ -50,8 +50,24 @@ type DeviceWithRelations = Prisma.devicesGetPayload<{
         device_employee: { select: { id: true, employee_id }};
     };
 }>;
+const FIXED_ASSET_VALUE = Prisma.Decimal(30000000);
+const MINIMUM_MONTHS_IN_SERVICE = 12;
 export function toDeviceView(device: DeviceWithRelations): DeviceView {
     const currentEmployee = device.device_employee[0];
+    let assetType: AssetType = AssetType.TOOL;
+    // tài sản cố định 
+    // phải có giá trị hơn 30 triệu 
+    // và thời gian phục vụ từ 1 năm (12 tháng) 
+    if (device.purchase_price
+        && device.purchase_price.gte(FIXED_ASSET_VALUE) 
+        && device.purchase_date
+        && monthsDiffExact(
+            device.purchase_date,'purchase date',
+            new Date(),'today',
+        ) >= MINIMUM_MONTHS_IN_SERVICE
+    ) {
+        assetType = AssetType.FIXED;
+    }
 
     return {
         id: device.id,
@@ -78,6 +94,8 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
         purchaseDate: device.purchase_date?.toDateString(),
         purchasePrice: device.purchase_price?.toString(),
         originalCost: device.original_cost?.toString(),
+        bookValue: device.book_value?.toString(),
+        assetType,
         specifications: device.specifications,
         installLocation: device.install_location || undefined,
         state: device.state as DeviceState,

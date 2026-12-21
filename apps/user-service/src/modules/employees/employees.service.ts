@@ -104,9 +104,9 @@ export class EmployeesService {
     // muốn update thì phải end trước rồi create
 
     async findAll(q: FindEmployeeQueryDto): Promise<Paginated<EmployeeView>> {
-        const { page = 1, limit = 20 } = q;
+        const { page = 1, limit = 20, isWorking = true } = q;
         const where: Prisma.employeesWhereInput = {
-            end_date: null,
+            ...(isWorking === true && { end_date: null }),
             ...(q.search && { position: { contains: q.search, mode: 'insensitive' }}),
             ...(q.department && { departments: { name: { contains: q.department, mode: 'insensitive' }}}),
         };
@@ -118,7 +118,10 @@ export class EmployeesService {
                 include: this.employeeInclude,
                 skip: (page - 1) * limit,
                 take: limit,
-                orderBy: { created_at: 'desc' }, 
+                orderBy: [
+                    { start_date: 'desc' },
+                    { created_at: 'desc' },
+                ], 
             }),
         ]);
 

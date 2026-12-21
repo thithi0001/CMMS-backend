@@ -42,6 +42,15 @@ export class DevicesController {
         );
     }
 
+    @Roles(Role.ADMIN, Role.MANAGER)
+    @Post(':id/calculate')
+    calculate(@Param('id', ParseIntPipe) id: number) {
+        return this.bus.send<DeviceView, number>(
+            DEVICE_CMD.CALCULATE,
+            id,
+        );
+    }
+
     @Get(':id')
     findOne(@Param('id', ParseIntPipe) id: number) {
         return this.bus.send<DeviceView, number>(

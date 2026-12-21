@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
     IsBoolean, IsDateString,
     IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
@@ -135,6 +135,7 @@ export class EndEmployeeDto {
 
 export class FindEmployeeQueryDto extends FindQueryDto {
     @IsOptional() @IsString() department?: string;
+    @IsOptional() @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value) @IsBoolean() isWorking?: boolean;
 }
 
 export class CreateExpertiseDto {

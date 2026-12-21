@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     ConflictException, ForbiddenException, Injectable, NotFoundException,
     OnModuleDestroy
 } from '@nestjs/common';
@@ -8,7 +9,7 @@ import {
     DeviceHistoryView, DeviceView,
     Paginated,
     DeviceSourceType,
-    myParseDate,
+    myParseDate, monthsDiffExact, 
     RequestDeviceImageUploadMsg,
     DeviceImageUploadTicket,
     ConfirmDeviceImageMsg,
@@ -152,9 +153,12 @@ export class DevicesService implements OnModuleDestroy {
                     manufacture_date: myParseDate(dto.manufactureDate, 'manufacture date'),
                     purchase_date: myParseDate(dto.purchaseDate, 'purchase date'),
                     purchase_price: purchasePrice,
+                    book_value: purchasePrice,
                     original_cost: originalCost ? originalCost : purchasePrice,
                     specifications: dto.specifications,
                     install_location: dto.installLocation,
+                    allocation_period_months: dto.allocationPeriodMonths !== undefined ?
+                        dto.allocationPeriodMonths : 36,
                 },
                 include: this.deviceInclude,
             });
@@ -217,14 +221,73 @@ export class DevicesService implements OnModuleDestroy {
         if (!device) throw new NotFoundException('Device not found');
         return this.toDeviceView(device);
     }
+
+    async calculate(id: number): Promise<DeviceView> {
+        // const existed = await this.findById(id);
+        const existed = await this.prisma.devices.findUnique({
+            where: { id },
+            select: {
+                purchase_date: true,
+                purchase_price: true,
+                allocation_period_months: true,
+                monthly_allocation_charge: true,
+                book_value: true,
+                last_calculated_at: true,
+            },
+            // include: this.deviceInclude,
+        });
+        if (!existed) throw new NotFoundException('Device not found');
+        if (!existed.purchase_date) throw new BadRequestException('Purchase date is required');
+        if (!existed.purchase_price) throw new BadRequestException('Purchase price is required');
+        if (!existed.allocation_period_months) throw new BadRequestException('Allocation period (month) is required');
+        
+        const now = new Date();
+        // mức phân bổ chi phí hàng tháng
+        const monthlyAllocationCharge = existed.purchase_price.dividedBy(existed.allocation_period_months);
+        // số tháng đã sử dụng 
+        // có thể cập nhật chính sách tính toán sau 
+        const monthInService = monthsDiffExact(
+            existed.purchase_date, 'purchase date',
+            now, 'today',
+        );
+        // giá trị đã phân bổ lũy kế đối với CCDC 
+        // giá trị hao mòn lũy kế đối với TSCĐ 
+        const accumulatedAllocation = monthlyAllocationCharge.mul(monthInService);
+        // giá trị còn lại
+        const bookValue = monthInService >= existed.allocation_period_months
+            ? new Prisma.Decimal(0)
+            : existed.purchase_price.minus(accumulatedAllocation);
+        // Chỉ cập nhật giá trị sổ sách khi đã đủ một tháng (hoặc đã phân bổ hết).
+        const isLatelyCalculated = existed.book_value !== null
+            && existed.last_calculated_at !== null
+            && monthsDiffExact(
+                existed.last_calculated_at, 'last calculated at',
+                now, 'today',
+            ) < 1;
+        const shouldUpdateBookValue = !isLatelyCalculated
+            || monthInService >= existed.allocation_period_months;
+        const calculated = await this.prisma.devices.update({
+            where: { id },
+            data: {
+                monthly_allocation_charge: monthlyAllocationCharge,
+                ...(shouldUpdateBookValue && {
+                    book_value: bookValue,
+                    last_calculated_at: now,
+                }),
+            },
+            include: this.deviceInclude,
+        });
+
+        return toDeviceView(calculated);
+    }
     
     async update({ id, data, actor }: UpdateDeviceMsg): Promise<DeviceView> {
         const result = await this.prisma.$transaction(async tx => {
-            await tx.$queryRaw`
-                SELECT id FROM devices
-                WHERE id = ${id}
-                FOR UPDATE
-            `;
+            // await tx.$queryRaw`
+            //     SELECT id FROM devices
+            //     WHERE id = ${id}
+            //     FOR UPDATE
+            // `;
             const current = await tx.devices.findUnique({
                 where: { id },
                 include: this.deviceInclude,

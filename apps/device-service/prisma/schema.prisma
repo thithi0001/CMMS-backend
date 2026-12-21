@@ -26,19 +26,19 @@ model assign_devices {
 }
 
 model categories {
-  id                             Int              @id @default(autoincrement())
-  name                           String           @db.VarChar(50)
-  code                           String           @unique @db.VarChar(20)
-  description                    String?
-  interval_value                 Int?
-  interval_unit                  interval_unit?
-  depreciation_period_min_months Int?
-  depreciation_period_max_months Int?
-  is_active                      Boolean          @default(true)
-  created_at                     DateTime?        @default(now()) @db.Timestamp(6)
-  updated_at                     DateTime?        @default(now()) @db.Timestamp(6)
-  assign_devices                 assign_devices[]
-  devices                        devices[]
+  id                           Int              @id @default(autoincrement())
+  name                         String           @db.VarChar(50)
+  code                         String           @unique @db.VarChar(20)
+  description                  String?
+  interval_value               Int?
+  interval_unit                interval_unit?
+  min_allocation_period_months Int?
+  max_allocation_period_months Int?
+  is_active                    Boolean          @default(true)
+  created_at                   DateTime?        @default(now()) @db.Timestamp(6)
+  updated_at                   DateTime?        @default(now()) @db.Timestamp(6)
+  assign_devices               assign_devices[]
+  devices                      devices[]
 }
 
 model device_activity_histories {
@@ -80,9 +80,9 @@ model devices {
   purchase_price                           Decimal?                    @db.Decimal(18, 2)
   original_cost                            Decimal?                    @db.Decimal(18, 2)
   depreciation_method                      depreciation_method?        @default(straight_line)
-  deprciation_start_date                   DateTime?                   @db.Date
-  deprciation_period_months                Int?
-  accumulated_deprication                  Decimal?                    @default(0) @db.Decimal(18, 2)
+  depreciation_start_date                  DateTime?                   @db.Date
+  allocation_period_months                 Int?
+  monthly_allocation_charge                Decimal?                    @default(0) @db.Decimal(18, 2)
   book_value                               Decimal?                    @db.Decimal(18, 2)
   specifications                           Json?
   state                                    device_state                @default(available)
@@ -90,6 +90,7 @@ model devices {
   created_at                               DateTime?                   @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime?                   @default(now()) @db.Timestamptz(6)
   install_location                         String?
+  last_calculated_at                       DateTime?                   @default(now()) @db.Timestamptz(6)
   device_activity_histories                device_activity_histories[]
   device_employee                          device_employee[]
   device_images                            device_images[]

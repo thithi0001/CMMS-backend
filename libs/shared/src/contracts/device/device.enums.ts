@@ -38,3 +38,8 @@ export const HandoverType = {
 } as const;
 export type HandoverType = (typeof HandoverType)[keyof typeof HandoverType];
 
+export const AssetType = {
+    FIXED: 'Tài sản cố định',
+    TOOL: 'Công cụ dụng cụ',
+} as const;
+export type AssetType = (typeof AssetType)[keyof typeof AssetType];

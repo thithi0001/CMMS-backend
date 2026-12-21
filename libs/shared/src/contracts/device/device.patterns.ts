@@ -37,6 +37,7 @@ export const DEVICE_CMD = {
     REQUEST_IMAGE_UPLOAD: 'cmd.device.request_image_upload',
     CONFIRM_IMAGE_UPLOAD: 'cmd.device.confirm_image_upload',
     REMOVE_IMAGE: 'cmd.device.remove_image',
+    CALCULATE: 'cmd.device.calculate',
 } as const;
 
 export const ASSIGN_DEVICE_CMD = {

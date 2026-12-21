@@ -66,4 +66,9 @@ export class DevicesController {
     removeImage(@Payload() msg: RemoveDeviceImageMsg) {
         return this.devices.removeImage(msg);
     }
+
+    @MessagePattern(DEVICE_CMD.CALCULATE)
+    calculate(@Payload() id: number) {
+        return this.devices.calculate(id);
+    }
 }
