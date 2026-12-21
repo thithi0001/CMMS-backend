@@ -193,7 +193,14 @@ export class DevicesService implements OnModuleDestroy {
                     { install_location: { contains: search, mode: 'insensitive' }},
                 ],
             }),
-            ...(Object.keys(priceFilter).length > 0 ? { purchase_price: priceFilter } : {}),
+            // ...(Object.keys(priceFilter).length > 0 ? { purchase_price: priceFilter } : {}),
+            ...(Object.keys(priceFilter).length > 0 && {
+                AND: [{ OR: [
+                    { book_value: priceFilter },
+                    { purchase_price: priceFilter },
+                    { original_cost: priceFilter },
+                ]}],
+            }),
             ...(Object.keys(dateFilter).length > 0 ? { purchase_date: dateFilter } : {}),
         };
 
@@ -352,6 +359,7 @@ export class DevicesService implements OnModuleDestroy {
                 original_cost: newOriginalCost,
                 specifications: data.specifications,
                 install_location: data.installLocation,
+                allocation_period_months: data.allocationPeriodMonths,
             };
             const changedFields = Object.entries(patch)
                 .filter(([, value]) => value !== undefined)

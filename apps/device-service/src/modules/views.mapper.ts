@@ -95,6 +95,7 @@ export function toDeviceView(device: DeviceWithRelations): DeviceView {
         purchasePrice: device.purchase_price?.toString(),
         originalCost: device.original_cost?.toString(),
         bookValue: device.book_value?.toString(),
+        allocationPeriod: device.allocation_period_months || undefined,
         assetType,
         specifications: device.specifications,
         installLocation: device.install_location || undefined,

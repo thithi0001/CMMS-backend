@@ -50,6 +50,7 @@ export interface DeviceView {
     purchasePrice?: string;
     originalCost?: string;
     bookValue?: string;
+    allocationPeriod?: number;
     assetType: AssetType;
     specifications?: JsonValue;
     installLocation?: string;

@@ -155,13 +155,13 @@ export class TasksService {
             ...(q.search && { title: { contains: q.search, mode: 'insensitive' }}),
             ...(q.tag && { tag: q.tag }),
             ...(q.stage && { stage: q.stage }),
-            ...(Object.keys(dateFilter).length > 0 ? { scheduled_start_at: dateFilter } : {}),
-            // ...(Object.keys(dateFilter).length > 0 && {
-            //     AND: [{ OR: [
-            //         { scheduled_start_at: dateFilter },
-            //         { actual_start_at: dateFilter },
-            //     ]}],
-            // }),
+            // ...(Object.keys(dateFilter).length > 0 ? { scheduled_start_at: dateFilter } : {}),
+            ...(Object.keys(dateFilter).length > 0 && {
+                AND: [{ OR: [
+                    { scheduled_start_at: dateFilter },
+                    { actual_start_at: dateFilter },
+                ]}],
+            }),
         };
         
         const [total, items] = await this.prisma.$transaction([
