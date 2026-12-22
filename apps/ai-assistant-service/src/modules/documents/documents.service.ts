@@ -73,6 +73,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		});
 		if (count) this.logger.warn(`Đã đánh dấu FAILED ${count} tài liệu bị kẹt`);
 
+		this.logger.log(`Bắt đầu dọn upload dở định kỳ intervalMs=${this.cleanupEveryMs}`);
 		this.timer = setInterval(() => {
 			void this.cleanupStaleUploads().catch((error: unknown) => {
 				this.logger.error(`Dọn tài liệu upload dở thất bại: ${this.errorMessage(error)}`);
@@ -106,6 +107,9 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 				uploaded_by: actor.sub,
 			},
 		});
+		this.logger.log(
+			`Tạo upload tài liệu documentId=${document.id} sizeBytes=${dto.sizeBytes}`,
+		);
 		return { documentId: document.id, ...ticket };
 	}
 
@@ -142,6 +146,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		});
 		if (!count) return this.get({ id });
 
+		this.logger.log(`Bắt đầu xử lý tài liệu documentId=${id} sizeBytes=${sizeBytes}`);
 		this.events.documentUploaded(
 			{ documentId: id, fileName: document.file_name, sizeBytes },
 			actor,
@@ -151,6 +156,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 	}
 
 	private async process(id: number, force = false) {
+		const startedAt = Date.now();
 		let fileName = String(id);
 		try {
 			const document = await this.prisma.documents.findUniqueOrThrow({ where: { id } });
@@ -165,6 +171,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			if (!chunks.length) {
 				throw new Error('Không trích xuất được văn bản (có thể là file scan/ảnh, chưa hỗ trợ OCR)');
 			}
+			this.logger.log(`Đã trích xuất tài liệu documentId=${id} chunks=${chunks.length}`);
 
 			const fingerprint = createHash('sha256')
 				.update(
@@ -215,10 +222,14 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 				},
 			});
 			this.events.documentReady({ documentId: id, fileName, chunkCount: chunks.length });
-			this.logger.log(`Tài liệu ${id} sẵn sàng (${chunks.length} đoạn)`);
+			this.logger.log(
+				`Tài liệu ${id} sẵn sàng (${chunks.length} đoạn) durationMs=${Date.now() - startedAt}`,
+			);
 		} catch (error: unknown) {
 			const reason = this.errorMessage(error);
-			this.logger.error(`Xử lý tài liệu ${id} thất bại: ${reason}`);
+			this.logger.error(
+				`Xử lý tài liệu ${id} thất bại durationMs=${Date.now() - startedAt}: ${reason}`,
+			);
 			try {
 				await this.prisma.documents.update({
 					where: { id },
@@ -245,6 +256,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			where: { id },
 			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
+		this.logger.log(`Yêu cầu reindex tài liệu documentId=${id}`);
 		setImmediate(() => void this.process(id, document.status === DocumentStatus.READY));
 		return this.get({ id });
 	}
@@ -259,6 +271,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			where: { id: { in: ids } },
 			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
+		this.logger.log(`Yêu cầu reindex tất cả documents=${ids.length}`);
 		setImmediate(() =>
 			void this.processSequentially(
 				documents.map((document) => ({
@@ -313,6 +326,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		const document = await this.findOrFail(id);
 		await this.storage.deleteObject(document.object_key);
 		await this.prisma.documents.delete({ where: { id } });
+		this.logger.log(`Đã xóa tài liệu documentId=${id}`);
 		return { message: 'Đã xóa tài liệu' };
 	}
 

@@ -20,6 +20,7 @@ export class AiEventsPublisher implements OnApplicationBootstrap {
 
     async onApplicationBootstrap() {
         await this.bus.connect();
+        this.logger.log('Đã kết nối message bus');
     }
 
     documentUploaded(payload: AiDocumentUploadedPayload, actor: JwtPayload) {
@@ -41,6 +42,9 @@ export class AiEventsPublisher implements OnApplicationBootstrap {
     private publish<T>(type: string, data: T, actor?: JwtPayload) {
         const event = buildEvent({ type, source: SERVICES.AI_ASSISTANT, data, actor });
         this.bus.emit(type, event).subscribe({
+            complete: () => {
+                this.logger.log(`Đã phát event ${type}`);
+            },
             error: (error: unknown) => {
                 const message = error instanceof Error ? error.message : String(error);
                 this.logger.error(`Publish ${type} thất bại: ${message}`);
