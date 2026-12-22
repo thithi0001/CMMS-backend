@@ -1,6 +1,7 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory, Reflector } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
 import { BUS_EXCHANGE } from '@app/shared';
@@ -9,8 +10,9 @@ import { RpcToHttpFilter } from './common/filters/rpc-to-http.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
-    const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create<NestExpressApplication>(AppModule);
     const config = app.get(ConfigService);
+    app.set('trust proxy', Number(config.get('TRUST_PROXY', 0)));
 
     app.setGlobalPrefix('api');
     app.enableCors({

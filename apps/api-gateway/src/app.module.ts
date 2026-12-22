@@ -14,9 +14,13 @@ import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AuditsModule } from './modules/audit/audits.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlerGuard } from './common/rate-limit/app-throttler.guard';
+import { RATE_LIMITS } from './common/rate-limit/rate-limit.constants';
 
 @Module({
     imports: [
+        ThrottlerModule.forRoot([RATE_LIMITS.default]),
         ConfigModule.forRoot({
             isGlobal: true,
             envFilePath: ['apps/api-gateway/.env', '.env'],
@@ -42,6 +46,7 @@ import { ReportsModule } from './modules/reports/reports.module';
     providers: [
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
+        { provide: APP_GUARD, useClass: AppThrottlerGuard },
     ],
 })
 export class AppModule { }

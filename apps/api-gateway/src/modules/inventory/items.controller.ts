@@ -20,6 +20,8 @@ import {
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/rate-limit/rate-limit.constants';
 
 @Controller('items')
 export class ItemsController {
@@ -67,6 +69,7 @@ export class ItemsController {
     }
 
     @Roles(Role.ADMIN, Role.MANAGER)
+    @Throttle({ default: RATE_LIMITS.upload })
     @Post(':id/images/upload-url')
     requestImageUpload(
         @Param('id', ParseIntPipe) itemId: number,

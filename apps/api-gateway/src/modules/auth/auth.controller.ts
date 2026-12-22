@@ -13,6 +13,8 @@ import {
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/rate-limit/rate-limit.constants';
 
 @Controller('auth')
 export class AuthController {
@@ -21,6 +23,7 @@ export class AuthController {
     ) {}
 
     @Public()
+    @Throttle({ default: RATE_LIMITS.auth })
     @HttpCode(200)
     @Post('login')
     login(
@@ -53,6 +56,7 @@ export class AuthController {
     }
 
     @Public()
+    @Throttle({ default: RATE_LIMITS.auth })
     @HttpCode(200)
     @Post('refresh-token')
     refreshToken(

@@ -16,9 +16,15 @@ import { UserEventsPublisher } from '../../messaging/publishers/user-events.publ
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toUserView } from '../views.mapper';
+import { TtlCache } from '../../common/ttl-cache';
+import type { roles } from '../../prisma/generated/client';
+
+const ROLE_CACHE_TTL_MS = 5 * 60_000;
 
 @Injectable()
 export class UsersService {
+    private readonly roleCache = new TtlCache<roles>(ROLE_CACHE_TTL_MS);
+
     constructor(
         private readonly prisma: PrismaService,
         private readonly events: UserEventsPublisher,
@@ -48,8 +54,12 @@ export class UsersService {
     }
 
     async resolveRole(roleCode: Role) {
+        const cached = this.roleCache.get(roleCode);
+        if (cached) return cached;
+
         const role = await this.prisma.roles.findUnique({ where: { code: roleCode }});
         if (!role) throw new NotFoundException('Role not found');
+        this.roleCache.set(roleCode, role);
         return role;
     }
 

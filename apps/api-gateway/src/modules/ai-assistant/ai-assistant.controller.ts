@@ -33,6 +33,8 @@ import type {
 import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/rate-limit/rate-limit.constants';
 
 @Controller('ai')
 export class AiAssistantController {
@@ -46,6 +48,7 @@ export class AiAssistantController {
 	}
 
 	@Roles(Role.ADMIN, Role.MANAGER)
+	@Throttle({ default: RATE_LIMITS.upload })
 	@Post('documents/upload-url')
 	requestDocumentUpload(
 		@Body() dto: RequestDocumentUploadDto,
@@ -118,6 +121,7 @@ export class AiAssistantController {
 	}
 
 	@Roles(Role.TECHNICIAN)
+	@Throttle({ default: RATE_LIMITS.ai })
 	@HttpCode(200)
 	@Post('ask')
 	ask(@Body() dto: AskDto, @CurrentUser() actor: JwtPayload) {
@@ -125,6 +129,7 @@ export class AiAssistantController {
 	}
 
 	@Roles(Role.TECHNICIAN)
+	@Throttle({ default: RATE_LIMITS.ai })
 	@HttpCode(200)
 	@Post('diagnose')
 	diagnose(@Body() dto: DiagnoseDto, @CurrentUser() actor: JwtPayload) {

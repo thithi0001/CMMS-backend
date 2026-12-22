@@ -23,6 +23,7 @@ import { BusService } from '../../bus/bus.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RawResponse } from '../../common/decorators/raw-response.decorator';
 import { NotificationStreamService } from './notification-stream.service';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('notifications')
 export class NotificationsController {
@@ -32,6 +33,7 @@ export class NotificationsController {
     ) {}
 
     @Sse('stream')
+    @SkipThrottle()
     @RawResponse()
     @Header('Cache-Control', 'no-cache, no-transform')
     @Header('X-Accel-Buffering', 'no')
