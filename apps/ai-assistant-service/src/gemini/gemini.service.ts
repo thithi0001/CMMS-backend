@@ -47,6 +47,9 @@ export class GeminiService {
 	private readonly models: Record<GenerateTier, string[]>;
 	private readonly modelUnavailableUntil = new Map<string, number>();
 	private readonly quotaCooldownMs: number;
+	private readonly embeddingRequestIntervalMs: number;
+	private embeddingQueue: Promise<void> = Promise.resolve();
+	private nextEmbeddingRequestAt = 0;
 	private readonly embeddingModel: string;
 	readonly dimensions: number;
 
@@ -69,6 +72,15 @@ export class GeminiService {
 				: 86_400_000;
 		this.embeddingModel = config.getOrThrow<string>('GEMINI_EMBEDDING_MODEL');
 		this.dimensions = Number(config.getOrThrow<string>('EMBEDDING_DIMENSIONS'));
+		const embeddingRpm = Number(config.get('GEMINI_EMBEDDING_RPM', 70));
+		this.embeddingRequestIntervalMs =
+			Number.isSafeInteger(embeddingRpm) && embeddingRpm > 0
+				? Math.ceil(60_000 / embeddingRpm)
+				: Math.ceil(60_000 / 70);
+	}
+
+	get embeddingVersion(): string {
+		return `${this.embeddingModel}:${this.dimensions}:document-v1`;
 	}
 
 	async embedOne(
@@ -88,7 +100,14 @@ export class GeminiService {
 		}
 
 		const response = await this.withRetry(
-			() => this.ai.models.embedContent({ model: this.embeddingModel, contents, config }),
+			async () => {
+				await this.waitForEmbeddingSlot();
+				return this.ai.models.embedContent({
+					model: this.embeddingModel,
+					contents,
+					config,
+				});
+			},
 			'embed',
 		);
 		const values = response.embeddings?.[0]?.values;
@@ -238,10 +257,48 @@ export class GeminiService {
 					);
 				}
 				await new Promise((resolve) =>
-					setTimeout(resolve, 500 * 2 ** (attempt - 1) + Math.random() * 250),
+					setTimeout(resolve, this.getRetryDelayMs(error, attempt)),
 				);
 			}
 		}
+	}
+
+	private async waitForEmbeddingSlot(): Promise<void> {
+		const previous = this.embeddingQueue;
+		let release!: () => void;
+		this.embeddingQueue = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await previous;
+
+		try {
+			const waitMs = Math.max(0, this.nextEmbeddingRequestAt - Date.now());
+			if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
+			this.nextEmbeddingRequestAt = Date.now() + this.embeddingRequestIntervalMs;
+		} finally {
+			release();
+		}
+	}
+
+	private getRetryDelayMs(error: unknown, attempt: number): number {
+		const description = this.getErrorDescription(error);
+		const retryAfter = /retry[\s_-]*after["'\s:=]+(\d+(?:\.\d+)?)/i.exec(description);
+		if (retryAfter) return Math.ceil(Number(retryAfter[1]) * 1000);
+
+		const retryIn = /retry(?:[\s_-]+in|[\s_-]+delay)?[^\d]{0,16}(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|seconds?|m|minutes?)/i.exec(
+			description,
+		);
+		if (retryIn) {
+			const value = Number(retryIn[1]);
+			const unit = retryIn[2].toLowerCase();
+			if (unit.startsWith('ms') || unit.startsWith('millisecond')) {
+				return Math.ceil(value);
+			}
+			if (unit.startsWith('s')) return Math.ceil(value * 1000);
+			return Math.ceil(value * 60_000);
+		}
+
+		return 500 * 2 ** (attempt - 1) + Math.random() * 250;
 	}
 
 	private createModelChain(primary: string, fallbacks: string): string[] {

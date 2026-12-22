@@ -7,6 +7,7 @@ import {
 	OnApplicationBootstrap,
 	OnModuleDestroy,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import {
 	AiStats,
@@ -36,6 +37,8 @@ import { toDocumentView } from './document.mapper';
 import { assertSignature, parseDocument } from './document-parser';
 import { chunkPages } from './text-chunker';
 import { VectorStoreService } from './vector-store.service';
+
+const CHECKPOINT_BATCH_SIZE = 8;
 
 @Injectable()
 export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -147,7 +150,7 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 		return this.get({ id });
 	}
 
-	private async process(id: number) {
+	private async process(id: number, force = false) {
 		let fileName = String(id);
 		try {
 			const document = await this.prisma.documents.findUniqueOrThrow({ where: { id } });
@@ -163,17 +166,51 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 				throw new Error('Không trích xuất được văn bản (có thể là file scan/ảnh, chưa hỗ trợ OCR)');
 			}
 
-			const vectors = await this.gemini.embedMany(
-				chunks.map((chunk) => chunk.content),
-				'document',
-				document.title,
-			);
-			await this.store.replaceChunks(id, chunks, vectors);
+			const fingerprint = createHash('sha256')
+				.update(
+					JSON.stringify({
+						version: this.gemini.embeddingVersion,
+						title: document.title,
+						chunkSize: this.chunkSize,
+						chunkOverlap: this.chunkOverlap,
+						chunks,
+					}),
+				)
+				.digest('hex');
+			await this.store.prepareChunkCheckpoint(id, fingerprint, force);
+
+			const completed = await this.store.getCompletedChunkIndexes(id);
+			await this.prisma.documents.update({
+				where: { id },
+				data: { chunk_count: completed.size },
+			});
+			for (let offset = 0; offset < chunks.length; offset += CHECKPOINT_BATCH_SIZE) {
+				const batch = chunks
+					.slice(offset, offset + CHECKPOINT_BATCH_SIZE)
+					.filter((chunk) => !completed.has(chunk.index));
+				if (!batch.length) continue;
+
+				const vectors = await this.gemini.embedMany(
+					batch.map((chunk) => chunk.content),
+					'document',
+					document.title,
+				);
+				await this.store.saveChunkBatch(id, batch, vectors);
+				batch.forEach((chunk) => completed.add(chunk.index));
+				await this.prisma.documents.update({
+					where: { id },
+					data: { chunk_count: completed.size },
+				});
+			}
+			if (completed.size !== chunks.length) {
+				throw new Error(`Checkpoint không đầy đủ: ${completed.size}/${chunks.length} đoạn`);
+			}
+
 			await this.prisma.documents.update({
 				where: { id },
 				data: {
 					status: DocumentStatus.READY,
-					chunk_count: chunks.length,
+					chunk_count: completed.size,
 					error_message: null,
 				},
 			});
@@ -208,26 +245,33 @@ export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy
 			where: { id },
 			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
-		setImmediate(() => void this.process(id));
+		setImmediate(() => void this.process(id, document.status === DocumentStatus.READY));
 		return this.get({ id });
 	}
 
 	async reindexAll(): Promise<{ message: string; count: number }> {
 		const documents = await this.prisma.documents.findMany({
 			where: { status: { in: [DocumentStatus.READY, DocumentStatus.FAILED] } },
-			select: { id: true },
+			select: { id: true, status: true },
 		});
 		const ids = documents.map((document) => document.id);
 		await this.prisma.documents.updateMany({
 			where: { id: { in: ids } },
 			data: { status: DocumentStatus.PROCESSING, error_message: null },
 		});
-		setImmediate(() => void this.processSequentially(ids));
+		setImmediate(() =>
+			void this.processSequentially(
+				documents.map((document) => ({
+					id: document.id,
+					force: document.status === DocumentStatus.READY,
+				})),
+			),
+		);
 		return { message: `Đang embed lại ${ids.length} tài liệu`, count: ids.length };
 	}
 
-	private async processSequentially(ids: number[]) {
-		for (const id of ids) await this.process(id);
+	private async processSequentially(documents: { id: number; force: boolean }[]) {
+		for (const document of documents) await this.process(document.id, document.force);
 	}
 
 	async list(query: ListDocumentsQueryDto): Promise<Paginated<DocumentView>> {

@@ -32,27 +32,29 @@ model document_chunks {
   created_at  DateTime               @default(now()) @db.Timestamptz(6)
   documents   documents              @relation(fields: [document_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([document_id, chunk_index], map: "uq_document_chunks_document_index")
   @@index([document_id], map: "idx_document_chunks_document_id")
   @@index([embedding], map: "idx_document_chunks_embedding_hnsw")
 }
 
 model documents {
-  id              Int               @id @default(autoincrement())
-  object_key      String            @unique @db.VarChar(255)
-  title           String
-  file_name       String
-  mime_type       String            @db.VarChar(100)
-  size_bytes      Int
-  status          document_status   @default(uploading)
-  error_message   String?
-  device_type     String?           @db.VarChar(100)
-  manufacturer    String?           @db.VarChar(100)
-  device_model    String?           @db.VarChar(100)
-  chunk_count     Int               @default(0)
-  uploaded_by     Int
-  created_at      DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime          @default(now()) @db.Timestamptz(6)
-  document_chunks document_chunks[]
+  id                     Int               @id @default(autoincrement())
+  object_key             String            @unique @db.VarChar(255)
+  title                  String
+  file_name              String
+  mime_type              String            @db.VarChar(100)
+  size_bytes             Int
+  status                 document_status   @default(uploading)
+  error_message          String?
+  device_type            String?           @db.VarChar(100)
+  manufacturer           String?           @db.VarChar(100)
+  device_model           String?           @db.VarChar(100)
+  chunk_count            Int               @default(0)
+  uploaded_by            Int
+  created_at             DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime          @default(now()) @db.Timestamptz(6)
+  processing_fingerprint String?           @db.VarChar(64)
+  document_chunks        document_chunks[]
 
   @@index([device_type], map: "idx_documents_device_type")
   @@index([status], map: "idx_documents_status")

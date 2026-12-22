@@ -25,17 +25,45 @@ const toVector = (values: number[]) => `[${values.join(',')}]`;
 export class VectorStoreService {
 	constructor(private readonly prisma: PrismaService) { }
 
-	async replaceChunks(documentId: number, chunks: Chunk[], vectors: number[][]) {
+	async prepareChunkCheckpoint(documentId: number, fingerprint: string, force: boolean) {
+		await this.prisma.$transaction(async (transaction) => {
+			const rows = await transaction.$queryRaw<{ processing_fingerprint: string | null }[]>`
+				SELECT processing_fingerprint
+				FROM documents
+				WHERE id = ${documentId}
+				FOR UPDATE
+			`;
+			if (!rows.length) throw new Error(`Không tìm thấy tài liệu ${documentId}`);
+
+			if (force || rows[0].processing_fingerprint !== fingerprint) {
+				await transaction.$executeRaw`
+					DELETE FROM document_chunks WHERE document_id = ${documentId}
+				`;
+				await transaction.$executeRaw`
+					UPDATE documents
+					SET processing_fingerprint = ${fingerprint}, chunk_count = 0
+					WHERE id = ${documentId}
+				`;
+			}
+		});
+	}
+
+	async getCompletedChunkIndexes(documentId: number): Promise<Set<number>> {
+		const rows = await this.prisma.$queryRaw<{ chunk_index: number }[]>`
+			SELECT chunk_index
+			FROM document_chunks
+			WHERE document_id = ${documentId} AND embedding IS NOT NULL
+		`;
+		return new Set(rows.map((row) => row.chunk_index));
+	}
+
+	async saveChunkBatch(documentId: number, chunks: Chunk[], vectors: number[][]) {
 		if (chunks.length !== vectors.length) {
 			throw new Error('Số chunk và embedding không khớp');
 		}
 
 		await this.prisma.$transaction(
 			async (transaction) => {
-				await transaction.$executeRaw`
-          			DELETE FROM document_chunks WHERE document_id = ${documentId}
-				`;
-
 				for (let index = 0; index < chunks.length; index++) {
 					const chunk = chunks[index];
 					await transaction.$executeRaw`
@@ -44,6 +72,10 @@ export class VectorStoreService {
 						VALUES
 							(${documentId}, ${chunk.index}, ${chunk.pageNumber ?? null},
 							${chunk.content}, ${toVector(vectors[index])}::vector)
+						ON CONFLICT (document_id, chunk_index) DO UPDATE SET
+							page_number = EXCLUDED.page_number,
+							content = EXCLUDED.content,
+							embedding = EXCLUDED.embedding
 					`;
 				}
 			},
