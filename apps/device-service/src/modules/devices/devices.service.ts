@@ -340,6 +340,12 @@ export class DevicesService implements OnModuleDestroy {
             const newOriginalCost = data.originalCost === undefined ? undefined :
                 new Prisma.Decimal(data.originalCost);
 
+            const shouldUpdateBookValue: boolean = (
+                data.purchasePrice !== undefined || 
+                data.purchaseDate !== undefined || 
+                data.allocationPeriodMonths !== undefined
+            );
+
             const patch: Prisma.devicesUpdateInput = {
                 ...(data.categoryId && {
                     categories: { connect: { id: data.categoryId }},
@@ -360,6 +366,7 @@ export class DevicesService implements OnModuleDestroy {
                 specifications: data.specifications,
                 install_location: data.installLocation,
                 allocation_period_months: data.allocationPeriodMonths,
+                ...(shouldUpdateBookValue === true && { last_calculated_at: null }),
             };
             const changedFields = Object.entries(patch)
                 .filter(([, value]) => value !== undefined)
